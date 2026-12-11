@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3M &amp; V6 Shop for Liberia</title>
+<meta name="description" content="Motorcycle spare parts dealer in Liberia. Search parts by bike and order on WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5f2;--ink:#16191c;--muted:#5d646a;--line:#d9dcd6;--yellow:#f2b01e;--red:#c8372d;--card:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:0;line-height:1.1;letter-spacing:.2px}
+header{background:var(--ink);color:#fff;padding:18px 16px 14px;border-bottom:6px solid var(--yellow)}
+header h1{font-size:34px}
+header p{margin:4px 0 0;color:#c9ced2}
+main{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+section{margin-top:26px}
+section>h2{font-size:26px;margin-bottom:10px}
+#slides{position:relative;margin-top:14px;border-radius:6px;overflow:hidden;background:#d8dbd5;aspect-ratio:16/7}
+#slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+#slides img.on{opacity:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0;cursor:pointer;text-align:center;font:inherit;color:inherit;overflow:hidden}
+.tile img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#e6e8e3}
+.tile span{display:block;padding:8px 6px;font-weight:600;font-size:14px}
+.tile:focus-visible,.chip:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.news{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.news article{flex:0 0 240px;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.news img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#e6e8e3}
+.news div{padding:10px}
+.news h3{font-size:20px}
+.tag{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:600;padding:1px 8px;border-radius:3px;margin-bottom:6px}
+.tag.soon{background:var(--ink)}
+.news small{display:block;color:var(--muted)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+#q{width:100%;padding:12px 14px;font:inherit;border:2px solid var(--ink);border-radius:6px;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}
+.chip{flex:0 0 auto;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:20px;padding:5px 14px;font:inherit;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--yellow)}
+#count{margin:10px 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.card .ph{aspect-ratio:4/3;background:#e6e8e3;display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Barlow Condensed",Arial,sans-serif;font-size:28px}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .b{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.code{color:var(--muted);font-size:13px}
+.card h3{font-size:22px}
+.bikes{display:flex;flex-wrap:wrap;gap:6px}
+.bikes span{background:#eceee9;border-radius:3px;padding:0 7px;font-size:13px}
+.price{font-family:"Barlow Condensed",Arial,sans-serif;font-size:24px;font-weight:700}
+.price small{font-family:Barlow,Arial,sans-serif;font-size:15px;font-weight:600;color:var(--muted);margin-left:8px}
+.order{display:block;text-align:center;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;border-radius:6px;padding:10px;margin-top:auto}
+.order:hover{background:#000}
+details{font-size:14px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+details p{margin:6px 0 0;color:var(--muted)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+footer{background:var(--ink);color:#c9ced2;padding:20px 16px;text-align:center}
+footer b{color:#fff}
+@media (prefers-reduced-motion:reduce){#slides img{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shopName">3M &amp; V6 Shop for Liberia</h1>
+  <p id="tagline">Motorcycle Spare Parts Dealer</p>
+</header>
+<main>
+  <div id="slides" hidden></div>
+
+  <section id="tilesWrap" hidden>
+    <h2>Shop by part</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="newsWrap" hidden>
+    <h2>New and coming soon</h2>
+    <div class="news" id="news"></div>
+  </section>
+
+  <section id="parts">
+    <h2>Find your part</h2>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search by part, brand or code" aria-label="Search parts" autocomplete="off">
+      <div class="chips" id="chips"></div>
+    </div>
+    <p id="count" aria-live="polite">Loading parts...</p>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<footer id="foot"><b id="footName">3M &amp; V6 Shop for Liberia</b><div id="phones"></div></footer>
+
+<script>
+const API = 'https://lufuzurdhhqwaeoxdaks.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get = async path => {
+  const r = await fetch(API + path, { headers: { apikey: KEY } });
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r.json();
+};
+
+let products = [], holders = {}, settings = {}, bikeFilter = '';
+
+function money(n, cur) {
+  if (n === null || n === undefined || n === '') return '';
+  const v = Number(n).toLocaleString('en-US', { minimumFractionDigits: cur === 'USD' ? 2 : 0, maximumFractionDigits: 2 });
+  return cur === 'USD' ? '$' + v : 'LRD ' + v;
+}
+
+function waLink(p) {
+  const num = String(settings.order_whatsapp || '').replace(/\D/g, '');
+  if (!num) return '';
+  const msg = 'Hello, I want to order: ' + (p.name || 'part') + ' (' + p.code + ')';
+  return 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg);
+}
+
+function cardHtml(p) {
+  const usd = money(p.price_usd, 'USD'), lrd = money(p.price_lrd, 'LRD');
+  const price = usd || lrd
+    ? '<div class="price">' + esc(usd || lrd) + (usd && lrd ? '<small>' + esc(lrd) + '</small>' : '') + '</div>'
+    : '<div class="price"><small>Ask for price</small></div>';
+  const img = p.image_url
+    ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.name || p.code) + '" loading="lazy" onerror="this.remove()">'
+    : esc(p.code);
+  const bikes = (p.bikes || []).map(b => '<span>' + esc(b) + '</span>').join('');
+  const hs = holders[p.id] || [];
+  const near = hs.length
+    ? '<details><summary>Also available nearby</summary>' +
+      hs.map(h => '<p>' + esc(h.name) + (h.location ? ', ' + esc(h.location) : '') + (h.contact ? ' - ' + esc(h.contact) : '') + '</p>').join('') +
+      '</details>'
+    : '';
+  const link = waLink(p);
+  return '<article class="card"><div class="ph">' + img + '</div><div class="b">' +
+    '<span class="code">' + esc(p.code) + (p.brand ? ' - ' + esc(p.brand) : '') + '</span>' +
+    '<h3>' + esc(p.name || 'Part') + '</h3>' +
+    (bikes ? '<div class="bikes">' + bikes + '</div>' : '') +
+    price + near +
+    (link ? '<a class="order" href="' + esc(link) + '" target="_blank" rel="noopener">Order on WhatsApp</a>' : '') +
+    '</div></article>';
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = products.filter(p => {
+    if (bikeFilter && !(p.bikes || []).includes(bikeFilter)) return false;
+    if (!q) return true;
+    return [p.name, p.brand, p.code, (p.bikes || []).join(' ')].join(' ').toLowerCase().includes(q);
+  });
+  $('grid').innerHTML = list.map(cardHtml).join('');
+  $('count').textContent = products.length === 0
+    ? 'No parts listed yet. Check back soon.'
+    : list.length === 0
+      ? 'No parts match your search. Try another word or bike.'
+      : list.length + (list.length === 1 ? ' part' : ' parts');
+}
+
+function setBike(b) {
+  bikeFilter = b;
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.bike === b)));
+  render();
+}
+
+function startSlides(list) {
+  if (!list.length) return;
+  const box = $('slides');
+  box.hidden = false;
+  box.innerHTML = list.map((s, i) => '<img src="' + esc(s.image_url) + '" alt="" class="' + (i === 0 ? 'on' : '') + '" onerror="this.remove()">').join('');
+  let i = 0;
+  if (list.length > 1) setInterval(() => {
+    const imgs = box.querySelectorAll('img');
+    if (!imgs.length) return;
+    imgs[i % imgs.length].classList.remove('on');
+    i = (i + 1) % imgs.length;
+    imgs[i].classList.add('on');
+  }, 4500);
+}
+
+async function init() {
+  const names = ['settings', 'slides', 'tiles', 'campaigns', 'bikes', 'products', 'public_stockholders'];
+  const queries = [
+    'settings?select=key,value',
+    'slides?select=image_url&order=sort_order',
+    'tiles?select=name,image_url&order=sort_order',
+    'campaigns?select=*&order=id.desc',
+    'bikes?select=name&order=name',
+    'products?select=*&order=id.desc',
+    'public_stockholders?select=*'
+  ];
+  const res = await Promise.allSettled(queries.map(get));
+  const data = {};
+  res.forEach((r, i) => data[names[i]] = r.status === 'fulfilled' ? r.value : null);
+
+  if (!data.products) {
+    $('count').textContent = 'Could not load parts. Check your internet and refresh the page.';
+    return;
+  }
+
+  (data.settings || []).forEach(s => settings[s.key] = s.value);
+  if (settings.shop_name) { $('shopName').textContent = settings.shop_name; $('footName').textContent = settings.shop_name; document.title = settings.shop_name; }
+  if (settings.tagline) $('tagline').textContent = settings.tagline;
+  const ph = [settings.enquiry_phone_1, settings.enquiry_phone_2].filter(Boolean);
+  if (ph.length) $('phones').textContent = 'Enquiries: ' + ph.join(' / ');
+
+  startSlides(data.slides || []);
+
+  if ((data.tiles || []).length) {
+    $('tilesWrap').hidden = false;
+    $('tiles').innerHTML = data.tiles.map(t =>
+      '<button class="tile" data-name="' + esc(t.name) + '">' +
+      (t.image_url ? '<img src="' + esc(t.image_url) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+      '<span>' + esc(t.name) + '</span></button>').join('');
+    $('tiles').addEventListener('click', e => {
+      const b = e.target.closest('.tile');
+      if (!b) return;
+      $('q').value = b.dataset.name;
+      render();
+      $('parts').scrollIntoView();
+    });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const live = (data.campaigns || []).filter(c => (!c.start_date || c.start_date <= today) && (!c.end_date || c.end_date >= today));
+  if (live.length) {
+    $('newsWrap').hidden = false;
+    $('news').innerHTML = live.map(c =>
+      '<article>' + (c.image_url ? '<img src="' + esc(c.image_url) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+      '<div><span class="tag' + (c.tag === 'COMING SOON' ? ' soon' : '') + '">' + esc(c.tag === 'COMING SOON' ? 'Coming soon' : 'New') + '</span>' +
+      '<h3>' + esc(c.title) + '</h3>' +
+      (c.end_date ? '<small>Until ' + esc(c.end_date) + '</small>' : '') + '</div></article>').join('');
+  }
+
+  (data.public_stockholders || []).forEach(h => (holders[h.product_id] = holders[h.product_id] || []).push(h));
+  products = data.products;
+
+  const bikes = data.bikes || [];
+  if (bikes.length) {
+    $('chips').innerHTML = '<button class="chip" data-bike="" aria-pressed="true">All bikes</button>' +
+      bikes.map(b => '<button class="chip" data-bike="' + esc(b.name) + '" aria-pressed="false">' + esc(b.name) + '</button>').join('');
+    $('chips').addEventListener('click', e => {
+      const c = e.target.closest('.chip');
+      if (c) setBike(c.dataset.bike);
+    });
+  }
+
+  $('q').addEventListener('input', render);
+  render();
+}
+init();
+</script>
+</body>
+</html>
