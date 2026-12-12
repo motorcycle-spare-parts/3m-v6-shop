@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3M &amp; V6 Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.3px}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+header button,header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.bikes{display:flex;flex-wrap:wrap;gap:8px}
+.bikes label{margin:0;font-weight:500;border:2px solid var(--line);border-radius:20px;padding:7px 13px;display:flex;gap:6px;align-items:center}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.item{display:flex;gap:12px;align-items:center}
+.item img,.ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
+.item .t{flex:1;min-width:0}.item b{display:block}
+.sub{color:var(--mute);font-size:14px}
+.off{opacity:.55}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>3M &amp; V6 Admin</h1>
+  <a class="btn hide" id="pub" href="index.html">Public shop</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="gold" id="go">Log in</button></p>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search product, brand, bike or code">
+      <button class="gold" id="add">Add product</button>
+    </div>
+    <p class="msg" id="amsg"></p>
+
+    <div id="formCard" class="card hide">
+      <h2 id="ftitle">Add product</h2>
+      <label for="fbrand">Brand</label>
+      <input id="fbrand" type="text" placeholder="3M &amp; V6, J&amp;L, Similar...">
+      <label for="fname">Product name</label>
+      <input id="fname" type="text" placeholder="Sprocket">
+      <label>Bike</label>
+      <div class="bikes" id="bikes"></div>
+      <label for="fother">Other bikes (separate with commas)</label>
+      <input id="fother" type="text" placeholder="Optional">
+      <label for="fimg">Image link</label>
+      <input id="fimg" type="text" placeholder="https://...">
+      <div class="row">
+        <div><label for="fusd">Price USD</label><input id="fusd" type="number" step="0.01" min="0" inputmode="decimal"></div>
+        <div><label for="flrd">Price LRD</label><input id="flrd" type="number" step="1" min="0" inputmode="decimal"></div>
+      </div>
+      <label for="fcode">Part code</label>
+      <input id="fcode" type="text">
+      <label class="bikes" style="border:0;padding:0;margin-top:12px"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="factive" checked> Show on the shop</span></label>
+      <div class="acts"><button class="gold" id="save">Save product</button><button id="cancel">Cancel</button></div>
+      <p class="msg" id="fmsg"></p>
+    </div>
+
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+const URL_ = "https://lufuzurdhhqwaeoxdaks.supabase.co";
+const KEY = "sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const BIKES = ["Bajaj","HLX125","HLX100","CG"];
+const $ = id => document.getElementById(id);
+let token = "", products = [], editId = null, delId = null;
+
+try { token = sessionStorage.getItem("tok") || ""; } catch(e) {}
+
+async function rpc(fn, args){
+  const r = await fetch(URL_ + "/rest/v1/rpc/" + fn, {
+    method:"POST",
+    headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},
+    body:JSON.stringify(args)
+  });
+  let d; try { d = await r.json(); } catch(e) { d = null; }
+  if(!r.ok && !d) return {ok:false,error:"Connection problem. Check your internet and try again."};
+  if(d && d.message && d.ok === undefined) return {ok:false,error:d.message};
+  return d || {ok:false,error:"No answer from the server."};
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function show(loggedIn){
+  $("login").classList.toggle("hide",loggedIn);
+  $("app").classList.toggle("hide",!loggedIn);
+  $("out").classList.toggle("hide",!loggedIn);
+  $("pub").classList.toggle("hide",!loggedIn);
+}
+function expired(){
+  token=""; try{sessionStorage.removeItem("tok")}catch(e){}
+  show(false); $("lmsg").textContent="Your session ended. Please log in again.";
+}
+
+$("go").onclick = async () => {
+  const id=$("sid").value.trim().toUpperCase(), pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return;}
+  $("lmsg").textContent="Logging in...";
+  const d = await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return;}
+  token=d.token; try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value=""; $("lmsg").textContent="";
+  show(true); load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("out").onclick = async () => { await rpc("app_logout",{p_token:token}); expired(); $("lmsg").textContent=""; };
+
+async function load(){
+  const d = await rpc("admin_list_products",{p_token:token});
+  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("amsg").className="msg err"; $("amsg").textContent=d.error; return; }
+  products = d.products||[]; render();
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const rows = products.filter(p=>!q||[p.brand,p.name,p.code,(p.bikes||[]).join(" ")].join(" ").toLowerCase().includes(q));
+  if(!rows.length){ $("list").innerHTML='<div class="card sub">'+(products.length?"No product matches your search.":"No products yet. Tap Add product to start.")+'</div>'; return; }
+  $("list").innerHTML = rows.map(p=>{
+    const price=[p.price_usd!=null&&p.price_usd!==""?p.price_usd+" USD":"",p.price_lrd!=null&&p.price_lrd!==""?p.price_lrd+" LRD":""].filter(Boolean).join(" / ")||"No price";
+    const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="" onerror="this.style.visibility=\'hidden\'">':'<div class="ph"></div>';
+    const confirm = delId===p.id ? '<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>' :
+      '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>';
+    return '<div class="card '+(p.active?'':'off')+'"><div class="item">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
+  }).join("");
+}
+$("q").oninput=render;
+$("list").onclick = async e => {
+  const t=e.target;
+  if(t.dataset.edit) openForm(products.find(p=>p.id==t.dataset.edit));
+  if(t.dataset.del){delId=+t.dataset.del;render();}
+  if(t.dataset.no){delId=null;render();}
+  if(t.dataset.yes){
+    const d=await rpc("admin_delete_product",{p_token:token,p_id:+t.dataset.yes});
+    delId=null;
+    if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("amsg").className="msg err"; $("amsg").textContent=d.error; render(); return; }
+    $("amsg").className="msg ok"; $("amsg").textContent="Product deleted."; load();
+  }
+};
+
+function openForm(p){
+  editId=p?p.id:null;
+  $("ftitle").textContent=p?"Edit product":"Add product";
+  $("fbrand").value=p?.brand||""; $("fname").value=p?.name||"";
+  const sel=p?.bikes||[], other=sel.filter(b=>!BIKES.includes(b));
+  $("bikes").innerHTML=BIKES.map(b=>'<label><input type="checkbox" value="'+b+'"'+(sel.includes(b)?" checked":"")+'> '+b+'</label>').join("");
+  $("fother").value=other.join(", ");
+  $("fimg").value=p?.image_url||""; $("fusd").value=p?.price_usd??""; $("flrd").value=p?.price_lrd??"";
+  $("fcode").value=p?.code||""; $("factive").checked=p?p.active:true;
+  $("fmsg").textContent=""; $("formCard").classList.remove("hide");
+  $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("add").onclick=()=>openForm(null);
+$("cancel").onclick=()=>$("formCard").classList.add("hide");
+$("save").onclick = async () => {
+  const name=$("fname").value.trim();
+  if(!name){$("fmsg").className="msg err";$("fmsg").textContent="Enter the product name.";return;}
+  const bikes=[...document.querySelectorAll("#bikes input:checked")].map(i=>i.value)
+    .concat($("fother").value.split(",").map(s=>s.trim()).filter(Boolean));
+  const num=v=>v===""?null:Number(v);
+  $("fmsg").className="msg"; $("fmsg").textContent="Saving...";
+  const d=await rpc("admin_save_product",{
+    p_token:token,p_id:editId,p_brand:$("fbrand").value,p_name:name,p_bikes:bikes,
+    p_image_url:$("fimg").value,p_price_usd:num($("fusd").value),p_price_lrd:num($("flrd").value),
+    p_code:$("fcode").value,p_active:$("factive").checked});
+  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; $("fmsg").textContent=d.error||"Could not save."; return; }
+  $("formCard").classList.add("hide");
+  $("amsg").className="msg ok"; $("amsg").textContent="Product saved."; load();
+};
+
+if(token){ show(true); load(); } else show(false);
+</script>
+</body>
+</html>
