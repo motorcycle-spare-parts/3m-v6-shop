@@ -73,6 +73,7 @@ const FIELDS = {
   tile:[["name","Name under the image","text"],["image_url","Image","img"],["sort_order","Order (smaller number shows first)","num"]],
   campaign:[["title","Title","text"],["tag","Tag","tag"],["image_url","Image","img"],["start_date","Start date","date"],["end_date","End date","date"]]
 };
+let want=(location.hash||"").slice(1);
 let token="", data={slides:[],tiles:[],campaigns:[],settings:{},subscribers:[]}, tab="slides", ed=null, delKey=null;
 try{ token=sessionStorage.getItem("tok")||""; }catch(e){}
 
@@ -104,6 +105,7 @@ async function load(){
   const d=await rpc("admin_list_content",{p_token:token});
   if(!d.ok){failed(d);return;}
   data={slides:d.slides||[],tiles:d.tiles||[],campaigns:d.campaigns||[],settings:d.settings||{},subscribers:d.subscribers||[]};
+  if(want==="campaign"){tab="campaigns";ed={tab:"campaigns",item:null};want="";}
   render();
 }
 function render(){
