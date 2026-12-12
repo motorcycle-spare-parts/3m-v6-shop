@@ -28,7 +28,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 .bikes{display:flex;flex-wrap:wrap;gap:8px}
 .bikes label{margin:0;font-weight:500;border:2px solid var(--line);border-radius:20px;padding:7px 13px;display:flex;gap:6px;align-items:center}
 .msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
-.item{display:flex;gap:12px;align-items:center}
+.item{display:flex;gap:12px;align-items:center;cursor:pointer}
 .item img,.ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
 .item .t{flex:1;min-width:0}.item b{display:block}
 .sub{color:var(--mute);font-size:14px}
@@ -99,7 +99,7 @@ const URL_ = "https://lufuzurdhhqwaeoxdaks.supabase.co";
 const KEY = "sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
 const BIKES = ["Bajaj","HLX125","HLX100","CG"];
 const $ = id => document.getElementById(id);
-let token = "", products = [], editId = null, delId = null;
+let token = "", products = [], editId = null, delId = null, openId = null;
 
 try { token = sessionStorage.getItem("tok") || ""; } catch(e) {}
 
@@ -152,13 +152,18 @@ function render(){
     const price=[p.price_usd!=null&&p.price_usd!==""?p.price_usd+" USD":"",p.price_lrd!=null&&p.price_lrd!==""?p.price_lrd+" LRD":""].filter(Boolean).join(" / ")||"No price";
     const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="" onerror="this.style.visibility=\'hidden\'">':'<div class="ph"></div>';
     const confirm = delId===p.id ? '<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>' :
-      '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>';
-    return '<div class="card '+(p.active?'':'off')+'"><div class="item">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
+      (openId===p.id ? '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>' : '');
+    return '<div class="card '+(p.active?'':'off')+'"><div class="item" data-id="'+p.id+'">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+(p.code?esc(p.code)+' &middot; ':'')+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
   }).join("");
 }
 $("q").oninput=render;
 $("list").onclick = async e => {
   const t=e.target;
+  const it=t.closest(".item");
+  if(it && !t.closest("button")){
+    const id=+it.dataset.id; delId=null;
+    openId = openId===id ? null : id; render(); return;
+  }
   if(t.dataset.edit) openForm(products.find(p=>p.id==t.dataset.edit));
   if(t.dataset.del){delId=+t.dataset.del;render();}
   if(t.dataset.no){delId=null;render();}
