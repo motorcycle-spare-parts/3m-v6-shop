@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3M &amp; V6 Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666;--ok:#0a7a3b}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8;--ok:#4cc36f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.3px}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+header a.btn,header button{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.msg{margin:10px 0 0;font-weight:600;color:var(--red)}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px}
+.tabs button{flex:none}.tabs button.on{background:var(--gold);border-color:#1b1b1b;color:#1b1b1b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{text-align:left;display:block;width:100%}
+.tile b{display:block;font-size:17px}.tile span{font-size:14px;color:var(--mute);font-weight:500}
+.sec{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}
+.sec .t{flex:1;min-width:0}.sec b{display:block}
+.sub{color:var(--mute);font-size:14px}
+.badge{flex:none;font-size:13px;font-weight:700;border-radius:20px;padding:4px 10px;border:2px solid var(--line);color:var(--mute)}
+.badge.ready{border-color:var(--ok);color:var(--ok)}
+.todo{opacity:.8}
+.sum{display:flex;gap:10px;margin-bottom:12px}.sum .card{flex:1;margin:0;text-align:center}
+.sum b{font:700 28px "Barlow Condensed",sans-serif;display:block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>3M &amp; V6 Dashboard</h1>
+  <a class="btn hide" id="pub" href="index.html">Public shop</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="gold" id="go">Log in</button></p>
+    <p class="msg" id="lmsg"></p>
+  </section>
+  <section id="app" class="hide">
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </section>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co", KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const A="admin.html", C="content.html";
+// [title, what it does, link or null]
+const TABS=[
+{id:"customers",name:"Customers",secs:[
+ ["Customer list","Add, edit and delete customers: ID, name, WhatsApp, location",null],
+ ["Orders","New, Confirmed, Invoiced, Delivered, Cancelled",null],
+ ["Customer chat room","Open, close, delete comments, block a person",null],
+ ["Customer notifications","Payment received and goods delivered, editable",null]]},
+{id:"products",name:"Products",secs:[
+ ["Products","Add, edit, delete, photo upload, 3M- and SM- part codes",A]]},
+{id:"suppliers",name:"Suppliers",secs:[
+ ["Supplier list","Add, edit and delete suppliers",null],
+ ["Enter bill","Supplier, date, products with quantity and cost",null],
+ ["Pay bill","Full or part payments, status updates itself",null]]},
+{id:"staff",name:"Staff & Contractors",secs:[
+ ["People form","Staff, partners, contractors: ID, contact, location, notes",null],
+ ["Agreement page","Saved template per type, editable per person",null],
+ ["Permissions","Allow or deny anything, any time",null],
+ ["Stock holders","Switch nearby stock holders on or off",null]]},
+{id:"finances",name:"Finances",secs:[
+ ["New invoice","Customer invoice with optional discount and Other fee",null],
+ ["Cash invoice","Paid at once",null],
+ ["Payments","Customer payments and payment methods",null],
+ ["Refunds","Returns and refunds",null],
+ ["Expenses","Business expenses",null],
+ ["Stamps and QR","Two oval stamps, shop QR on every document",null]]},
+{id:"stock",name:"Stock",secs:[
+ ["Stock levels","What is in stock now",null],
+ ["Stock adjustments","Damaged or lost goods",null],
+ ["Low stock alert","Goes to you or whoever you allow",null]]},
+{id:"reports",name:"Reports",secs:[
+ ["Sales","By day, date range, customer, item, supplier, with graph",null],
+ ["Money owed","Credit by customer, money we owe suppliers",null],
+ ["Stock and profit","Stock value and profit",null],
+ ["Staff","Sales by staff, salaries",null]]},
+{id:"messages",name:"Messages",secs:[
+ ["Send on WhatsApp","Pick many customers, suppliers, staff or contractors at once",null],
+ ["Default messages","Editable ready-made message for each send option",null],
+ ["Join list","Visitors who joined the shop, copy all numbers",C]]},
+{id:"public",name:"Public shop",secs:[
+ ["Sliding images","Add, replace, reorder, hide",C],
+ ["Part tiles","Images with names",C],
+ ["New & Coming Soon","Campaign window with dates",C],
+ ["Shop settings","Shop name, phone numbers and other words",C],
+ ["Open the public shop","See the shop as a visitor","index.html"]]},
+{id:"more",name:"More",secs:[
+ ["Edit anything","Shop name, logo, banner and more, by category",null],
+ ["Share the shop","Copy link, WhatsApp, Facebook, TikTok",null],
+ ["Backup","Save all shop information",null]]}
+];
+let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const st=t=>({r:t.secs.filter(s=>s[2]).length,n:t.secs.length});
+function tab(){const h=(location.hash||"").slice(1);return TABS.find(t=>t.id===h)||null;}
+function render(){
+  const cur=tab();
+  $("tabs").innerHTML='<button data-t="" class="'+(cur?"":"on")+'">Home</button>'+TABS.map(t=>'<button data-t="'+t.id+'" class="'+(cur&&cur.id===t.id?"on":"")+'">'+t.name+'</button>').join("");
+  if(!cur){
+    let r=0,n=0;TABS.forEach(t=>{const s=st(t);r+=s.r;n+=s.n;});
+    $("view").innerHTML='<div class="sum"><div class="card"><b style="color:var(--ok)">'+r+'</b>ready to use</div><div class="card"><b>'+(n-r)+'</b>still to build</div></div><div class="grid">'+TABS.map(t=>{const s=st(t);return '<button class="tile card" data-t="'+t.id+'"><b>'+t.name+'</b><span>'+s.r+' of '+s.n+' ready</span></button>';}).join("")+'</div>';
+  } else {
+    $("view").innerHTML=cur.secs.map(s=>{
+      const inner='<div class="t"><b>'+s[0]+'</b><span class="sub">'+s[1]+'</span></div><span class="badge '+(s[2]?"ready":"")+'">'+(s[2]?"Open":"Not built")+'</span>';
+      return s[2]?'<a class="card sec" href="'+s[2]+'">'+inner+'</a>':'<div class="card sec todo">'+inner+'</div>';
+    }).join("");
+  }
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);$("out").classList.toggle("hide",!on);$("pub").classList.toggle("hide",!on);}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;location.hash=b.dataset.t;render();window.scrollTo(0,0);});
+window.addEventListener("hashchange",render);
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return;}
+  $("lmsg").textContent="Logging in...";
+  let d;try{const r=await fetch(URL_+"/rest/v1/rpc/staff_login",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_staff_code:id,p_pin:pin})});d=await r.json();}catch(e){d=null;}
+  if(!d||!d.ok){$("lmsg").textContent=(d&&d.error)||"Login failed. Check your internet and try again.";return;}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);render();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("out").onclick=()=>{token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false);};
+if(token){show(true);render();}else show(false);
+</script>
+</body>
+</html>
