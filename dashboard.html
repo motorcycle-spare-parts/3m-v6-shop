@@ -37,6 +37,9 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);o
 .todo{opacity:.8}
 .sum{display:flex;gap:10px;margin-bottom:12px}.sum .card{flex:1;margin:0;text-align:center}
 .sum b{font:700 28px "Barlow Condensed",sans-serif;display:block}
+.quick{display:flex;gap:10px;margin-bottom:12px}.quick>*{flex:1;text-align:center}
+textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px;min-height:84px}
+.srow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.srow button{flex:1 1 40%}
 .hide{display:none}
 </style>
 </head>
@@ -57,6 +60,18 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);o
     <p class="msg" id="lmsg"></p>
   </section>
   <section id="app" class="hide">
+    <div class="quick"><button class="gold" id="shareBtn">Share shop</button><a class="btn" href="content.html#campaign">New campaign</a></div>
+    <div id="sharePanel" class="card hide">
+      <h2>Share the shop</h2>
+      <label for="smsg">Message (you can change it)</label>
+      <textarea id="smsg"></textarea>
+      <div class="srow">
+        <button id="sWa">WhatsApp</button><button id="sFb">Facebook</button>
+        <button id="sTg">Telegram</button><button id="sTt">TikTok</button>
+        <button id="sCopy">Copy link</button><button id="sMore" class="hide">More apps</button>
+      </div>
+      <p class="msg" id="sinfo" style="color:var(--ok)"></p>
+    </div>
     <div class="tabs" id="tabs"></div>
     <div id="view"></div>
   </section>
@@ -111,7 +126,6 @@ const TABS=[
  ["Open the public shop","See the shop as a visitor","index.html"]]},
 {id:"more",name:"More",secs:[
  ["Edit anything","Shop name, logo, banner and more, by category",null],
- ["Share the shop","Copy link, WhatsApp, Facebook, TikTok",null],
  ["Backup","Save all shop information",null]]}
 ];
 let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
@@ -144,6 +158,26 @@ $("go").onclick=async()=>{
 };
 $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
 $("out").onclick=()=>{token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false);};
+
+const shopLink=()=>location.origin+"/";
+const enc=encodeURIComponent;
+function sText(){return $("smsg").value.trim();}
+function sFull(){return sText()+"\n"+shopLink();}
+function sInfo(t){$("sinfo").textContent=t;}
+async function copyTxt(t,ok){try{await navigator.clipboard.writeText(t);sInfo(ok);}catch(e){sInfo("Could not copy. Press and hold the link to copy it: "+shopLink());}}
+function openUrl(u){window.open(u,"_blank","noopener");}
+$("shareBtn").onclick=()=>{
+  const p=$("sharePanel");p.classList.toggle("hide");
+  if(!$("smsg").value) $("smsg").value="3M & V6 Shop for Liberia - motorcycle spare parts. See our parts and prices:";
+  $("sMore").classList.toggle("hide",!navigator.share);
+  sInfo("");
+};
+$("sWa").onclick=()=>openUrl("https://wa.me/?text="+enc(sFull()));
+$("sFb").onclick=()=>openUrl("https://www.facebook.com/sharer/sharer.php?u="+enc(shopLink())+"&quote="+enc(sText()));
+$("sTg").onclick=()=>openUrl("https://t.me/share/url?url="+enc(shopLink())+"&text="+enc(sText()));
+$("sTt").onclick=()=>copyTxt(sFull(),"Message and link copied. Open TikTok and paste it.");
+$("sCopy").onclick=()=>copyTxt(shopLink(),"Shop link copied.");
+$("sMore").onclick=async()=>{try{await navigator.share({title:"3M & V6 Shop for Liberia",text:sText(),url:shopLink()});}catch(e){}};
 if(token){show(true);render();}else show(false);
 </script>
 </body>
