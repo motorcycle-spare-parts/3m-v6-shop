@@ -79,7 +79,8 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
         <div><label for="flrd">Price LRD</label><input id="flrd" type="number" step="1" min="0" inputmode="decimal"></div>
       </div>
       <label for="fcode">Part code</label>
-      <input id="fcode" type="text">
+      <input id="fcode" type="text" placeholder="3M-0001 or SM-0001" autocapitalize="characters" autocomplete="off">
+      <p class="sub" style="margin:4px 0 0">3M-xxxx for 3M &amp; V6 parts, SM-xxxx for similar parts and other brands. A code can only be used once.</p>
       <label class="bikes" style="border:0;padding:0;margin-top:12px"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="factive" checked> Show on the shop</span></label>
       <div class="acts"><button class="gold" id="save">Save product</button><button id="cancel">Cancel</button></div>
       <p class="msg" id="fmsg"></p>
@@ -185,12 +186,18 @@ $("save").onclick = async () => {
   const bikes=[...document.querySelectorAll("#bikes input:checked")].map(i=>i.value)
     .concat($("fother").value.split(",").map(s=>s.trim()).filter(Boolean));
   const num=v=>v===""?null:Number(v);
+  const code=$("fcode").value.trim().replace(/\s+/g,"").toUpperCase();
+  $("fcode").value=code;
+  if(code){
+    const clash=products.find(p=>p.id!==editId && String(p.code||"").trim().toUpperCase()===code);
+    if(clash){$("fmsg").className="msg err";$("fmsg").textContent="Code "+code+" is already used by "+((clash.brand?clash.brand+" ":"")+clash.name)+". Choose another code.";return;}
+  }
   $("fmsg").className="msg"; $("fmsg").textContent="Saving...";
   const d=await rpc("admin_save_product",{
     p_token:token,p_id:editId,p_brand:$("fbrand").value,p_name:name,p_bikes:bikes,
     p_image_url:$("fimg").value,p_price_usd:num($("fusd").value),p_price_lrd:num($("flrd").value),
-    p_code:$("fcode").value,p_active:$("factive").checked});
-  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; $("fmsg").textContent=d.error||"Could not save."; return; }
+    p_code:code,p_active:$("factive").checked});
+  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; const em=(d.error||"").toLowerCase(); $("fmsg").textContent=(em.includes("duplicate")||em.includes("unique")||em.includes("already"))?"Code "+code+" is already used. Choose another code.":(d.error||"Could not save."); return; }
   $("formCard").classList.add("hide");
   $("amsg").className="msg ok"; $("amsg").textContent="Product saved."; load();
 };
