@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>3M &amp; V6 Shop Content</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.3px}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],input[type=date],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.tabs button{flex:none}.tabs button.on{background:var(--gold);border-color:#1b1b1b;color:#1b1b1b}
+.item{display:flex;gap:12px;align-items:center}
+.item img,.ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
+.item .t{flex:1;min-width:0}.item b{display:block;overflow-wrap:anywhere}
+.sub{color:var(--mute);font-size:14px}
+.off{opacity:.55}
+.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shop content</h1>
+  <a class="btn" href="admin.html">Products</a>
+  <a class="btn" href="index.html">Public shop</a>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="gold" id="go">Log in</button></p>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="tabs" id="tabs"></div>
+    <p class="msg" id="amsg"></p>
+    <div id="formCard" class="card hide"></div>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+const URL_ = "https://lufuzurdhhqwaeoxdaks.supabase.co";
+const KEY = "sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $ = id => document.getElementById(id);
+const TABS = [["slides","Sliding images"],["tiles","Part tiles"],["campaigns","New & Coming Soon"],["settings","Shop settings"],["subscribers","Join list"]];
+const KIND = {slides:"slide",tiles:"tile",campaigns:"campaign"};
+const FIELDS = {
+  slide:[["image_url","Image","img"],["sort_order","Order (smaller number shows first)","num"]],
+  tile:[["name","Name under the image","text"],["image_url","Image","img"],["sort_order","Order (smaller number shows first)","num"]],
+  campaign:[["title","Title","text"],["tag","Tag","tag"],["image_url","Image","img"],["start_date","Start date","date"],["end_date","End date","date"]]
+};
+let token="", data={slides:[],tiles:[],campaigns:[],settings:{},subscribers:[]}, tab="slides", ed=null, delKey=null;
+try{ token=sessionStorage.getItem("tok")||""; }catch(e){}
+
+async function rpc(fn,args){
+  const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
+  let d; try{d=await r.json();}catch(e){d=null;}
+  if(!r.ok&&!d) return {ok:false,error:"Connection problem. Check your internet and try again."};
+  if(d&&d.message&&d.ok===undefined) return {ok:false,error:d.message};
+  return d||{ok:false,error:"No answer from the server."};
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function say(t,ok){$("amsg").className="msg "+(ok?"ok":"err");$("amsg").textContent=t||"";}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);}
+function expired(){token="";try{sessionStorage.removeItem("tok")}catch(e){} show(false);$("lmsg").textContent="Your session ended. Please log in again.";}
+function failed(d){ if((d.error||"").toLowerCase().includes("log in")) {expired();return true;} say(d.error||"Something went wrong.",false); return false; }
+
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return;}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return;}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+
+async function load(){
+  const d=await rpc("admin_list_content",{p_token:token});
+  if(!d.ok){failed(d);return;}
+  data={slides:d.slides||[],tiles:d.tiles||[],campaigns:d.campaigns||[],settings:d.settings||{},subscribers:d.subscribers||[]};
+  render();
+}
+function render(){
+  $("tabs").innerHTML=TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(tab===t[0]?"on":"")+'">'+t[1]+'</button>').join("");
+  const k=KIND[tab], fc=$("formCard");
+  if(ed&&ed.tab===tab){fc.innerHTML=formHtml(k,ed.item);fc.classList.remove("hide");} else {fc.classList.add("hide");fc.innerHTML="";}
+  $("list").innerHTML = tab==="settings"?settingsHtml():tab==="subscribers"?subsHtml():listHtml(k);
+}
+function thumb(u){return u?'<img src="'+esc(u)+'" alt="" onerror="this.style.visibility=\'hidden\'">':'<div class="ph"></div>';}
+function delBtns(kind,id){
+  return delKey===kind+id
+   ? '<div class="acts"><button class="red" data-yes="'+kind+'|'+id+'">Yes, delete</button><button data-no="1">Keep it</button></div>'
+   : '<div class="acts"><button data-edit="'+id+'">Edit</button><button data-del="'+kind+'|'+id+'">Delete</button></div>';
+}
+function listHtml(k){
+  const rows=data[tab];
+  const head='<p><button class="gold" data-new="1">Add '+(k==="slide"?"image":k==="tile"?"tile":"campaign")+'</button></p>';
+  if(!rows.length) return head+'<div class="card sub">Nothing here yet. Tap the button above to add the first one.</div>';
+  return head+rows.map(x=>{
+    let title,sub;
+    if(k==="slide"){title="Image "+x.id;sub="Order "+x.sort_order;}
+    else if(k==="tile"){title=x.name||"No name";sub="Order "+x.sort_order;}
+    else{title=(x.tag?x.tag+": ":"")+(x.title||"");sub=(x.start_date||"")+(x.end_date?" to "+x.end_date:"");}
+    return '<div class="card '+(x.active?"":"off")+'"><div class="item">'+thumb(x.image_url)+'<div class="t"><b>'+esc(title)+'</b><span class="sub">'+esc(sub)+(x.active?"":" Hidden")+'</span></div></div>'+delBtns(k,x.id)+'</div>';
+  }).join("");
+}
+function formHtml(k,x){
+  x=x||{};
+  let h='<h2>'+(x.id?"Edit":"Add")+'</h2>';
+  FIELDS[k].forEach(f=>{
+    const id="f_"+f[0],v=x[f[0]]==null?"":x[f[0]];
+    if(f[2]==="img") h+='<label>'+f[1]+'</label><input type="file" id="ffile" accept="image/*"><p class="sub" id="fup" style="margin:4px 0">Choose a photo. It is made smaller and uploaded automatically.</p><img id="fprev" alt="" class="'+(v?"":"hide")+'" src="'+esc(v)+'" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><label for="'+id+'">Or paste an image link</label><input type="text" id="'+id+'" value="'+esc(v)+'">';
+    else if(f[2]==="tag") h+='<label for="'+id+'">'+f[1]+'</label><select id="'+id+'"><option'+(v==="NEW"?" selected":"")+'>NEW</option><option'+(v==="COMING SOON"?" selected":"")+'>COMING SOON</option></select>';
+    else h+='<label for="'+id+'">'+f[1]+'</label><input id="'+id+'" type="'+(f[2]==="num"?"number":f[2])+'" value="'+esc(v)+'">';
+  });
+  h+='<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f_active"'+(x.active===false?"":" checked")+'> Show on the shop</label>';
+  h+='<div class="acts"><button class="gold" id="save">Save</button><button id="cancel">Cancel</button></div><p class="msg" id="fmsg"></p>';
+  return h;
+}
+function settingsHtml(){
+  const keys=Object.keys(data.settings);
+  let h='<div class="card sub">These are the words and numbers the public shop uses. Change a value and tap Save beside it. Changes show on the shop straight away.</div>';
+  h+=keys.map(k=>'<div class="card"><label for="s_'+esc(k)+'" style="margin-top:0">'+esc(k)+'</label><input type="text" id="s_'+esc(k)+'" value="'+esc(data.settings[k])+'"><div class="acts"><button class="gold" data-setsave="'+esc(k)+'">Save</button></div></div>').join("");
+  h+='<div class="card"><h2>Add a new setting</h2><label for="nk">Name (no spaces, for example phone_1)</label><input type="text" id="nk"><label for="nv">Value</label><input type="text" id="nv"><div class="acts"><button class="gold" data-setnew="1">Add setting</button></div></div>';
+  return h;
+}
+function subsHtml(){
+  const s=data.subscribers;
+  if(!s.length) return '<div class="card sub">Nobody has joined yet. Visitors who join the shop will appear here.</div>';
+  return '<p><button class="gold" data-copy="1">Copy all WhatsApp numbers ('+s.length+')</button></p>'+s.map(x=>'<div class="card"><b>'+esc(x.name||"No name")+'</b><div class="sub">'+esc(x.whatsapp)+'</div>'+(delKey==="subscriber"+x.id?'<div class="acts"><button class="red" data-yes="subscriber|'+x.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>':'<div class="acts"><button data-del="subscriber|'+x.id+'">Delete</button></div>')+'</div>').join("");
+}
+
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error("x")),"image/jpeg",0.82);};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("x"));};
+    img.src=url;
+  });
+}
+document.addEventListener("change",async e=>{
+  if(e.target.id!=="ffile") return;
+  const f=e.target.files[0]; if(!f) return;
+  const note=$("fup"),btn=$("save"); note.className="sub";note.textContent="Preparing photo...";btn.disabled=true;
+  try{
+    const blob=await shrink(f); note.textContent="Uploading photo...";
+    const name=Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+    const r=await fetch(URL_+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+    if(!r.ok) throw new Error("up");
+    const pub=URL_+"/storage/v1/object/public/product-images/"+name;
+    $("f_image_url").value=pub; $("fprev").src=pub; $("fprev").classList.remove("hide");
+    note.className="sub ok"; note.textContent="Photo uploaded. Now tap Save.";
+  }catch(err){note.className="sub err";note.textContent="Photo upload failed. Check your internet, or paste an image link instead.";}
+  btn.disabled=false;
+});
+
+function collect(k){
+  const o={}; FIELDS[k].forEach(f=>{const v=$("f_"+f[0]).value.trim(); o[f[0]]=v===""?null:v;});
+  o.active=$("f_active").checked; return o;
+}
+async function saveForm(){
+  const k=KIND[tab],v=collect(k),id=ed.item?ed.item.id:null;
+  if(k==="tile"&&!v.name){$("fmsg").className="msg err";$("fmsg").textContent="Enter the name.";return;}
+  if(k==="campaign"&&!v.title){$("fmsg").className="msg err";$("fmsg").textContent="Enter the title.";return;}
+  if(k!=="campaign"&&!v.image_url){$("fmsg").className="msg err";$("fmsg").textContent="Add an image first.";return;}
+  const sort=v.sort_order==null?0:Number(v.sort_order);
+  let fn,args;
+  if(k==="slide"){fn="admin_save_slide";args={p_token:token,p_id:id,p_image_url:v.image_url,p_sort:sort,p_active:v.active};}
+  if(k==="tile"){fn="admin_save_tile";args={p_token:token,p_id:id,p_name:v.name,p_image_url:v.image_url,p_sort:sort,p_active:v.active};}
+  if(k==="campaign"){fn="admin_save_campaign";args={p_token:token,p_id:id,p_title:v.title,p_tag:v.tag,p_image_url:v.image_url,p_start:v.start_date,p_end:v.end_date,p_product_id:ed.item?ed.item.product_id:null,p_active:v.active};}
+  $("fmsg").className="msg";$("fmsg").textContent="Saving...";
+  const d=await rpc(fn,args);
+  if(!d.ok){ if(failed(d))return; $("fmsg").className="msg err";$("fmsg").textContent=d.error||"Could not save.";return;}
+  ed=null; say("Saved.",true); load();
+}
+async function saveSetting(key,val){
+  const d=await rpc("admin_save_setting",{p_token:token,p_key:key,p_value:val});
+  if(!d.ok){failed(d);return;} say("Setting saved.",true); load();
+}
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button"); if(!t) return;
+  if(t.dataset.tab){tab=t.dataset.tab;ed=null;delKey=null;say("");render();return;}
+  if(t.dataset.new){ed={tab,item:null};render();$("formCard").scrollIntoView({behavior:"smooth"});return;}
+  if(t.dataset.edit){ed={tab,item:data[tab].find(x=>x.id==t.dataset.edit)};render();$("formCard").scrollIntoView({behavior:"smooth"});return;}
+  if(t.id==="cancel"){ed=null;render();return;}
+  if(t.id==="save"){saveForm();return;}
+  if(t.dataset.del){const p=t.dataset.del.split("|");delKey=p[0]+p[1];render();return;}
+  if(t.dataset.no){delKey=null;render();return;}
+  if(t.dataset.yes){
+    const p=t.dataset.yes.split("|"); delKey=null;
+    const d=await rpc("admin_delete_item",{p_token:token,p_kind:p[0],p_id:+p[1]});
+    if(!d.ok){failed(d);render();return;} say("Deleted.",true); load(); return;
+  }
+  if(t.dataset.setsave){saveSetting(t.dataset.setsave,$("s_"+t.dataset.setsave).value);return;}
+  if(t.dataset.setnew){
+    const k=$("nk").value.trim().replace(/\s+/g,"_"),v=$("nv").value;
+    if(!k){say("Enter a name for the setting.",false);return;} saveSetting(k,v);return;
+  }
+  if(t.dataset.copy){
+    const txt=data.subscribers.map(x=>x.whatsapp).join(", ");
+    try{await navigator.clipboard.writeText(txt);say("Numbers copied.",true);}catch(err){say("Could not copy. Press and hold the numbers to copy them.",false);}
+  }
+});
+
+if(token){show(true);load();}else show(false);
+</script>
+</body>
+</html>
