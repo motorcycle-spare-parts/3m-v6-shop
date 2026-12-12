@@ -41,6 +41,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 <body>
 <header>
   <h1>3M &amp; V6 Admin</h1>
+  <a class="btn hide" id="dash" href="dashboard.html">Dashboard</a>
   <a class="btn hide" id="pub" href="index.html">Public shop</a>
   <button class="hide" id="out">Log out</button>
 </header>
@@ -120,6 +121,7 @@ function show(loggedIn){
   $("app").classList.toggle("hide",!loggedIn);
   $("out").classList.toggle("hide",!loggedIn);
   $("pub").classList.toggle("hide",!loggedIn);
+  $("dash").classList.toggle("hide",!loggedIn);
 }
 function expired(){
   token=""; try{sessionStorage.removeItem("tok")}catch(e){}
