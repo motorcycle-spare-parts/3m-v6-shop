@@ -72,7 +72,11 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
       <div class="bikes" id="bikes"></div>
       <label for="fother">Other bikes (separate with commas)</label>
       <input id="fother" type="text" placeholder="Optional">
-      <label for="fimg">Image link</label>
+      <label for="ffile">Photo of the part</label>
+      <input id="ffile" type="file" accept="image/*">
+      <p class="sub" id="fup" style="margin:4px 0 0">Choose a photo from your phone. It is made smaller and uploaded automatically.</p>
+      <img id="fprev" alt="" class="hide" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line);margin-top:8px">
+      <label for="fimg">Or paste an image link</label>
       <input id="fimg" type="text" placeholder="https://...">
       <div class="row">
         <div><label for="fusd">Price USD</label><input id="fusd" type="number" step="0.01" min="0" inputmode="decimal"></div>
@@ -166,6 +170,44 @@ $("list").onclick = async e => {
   }
 };
 
+function setPrev(u){const i=$("fprev"); if(u){i.src=u;i.classList.remove("hide");}else{i.removeAttribute("src");i.classList.add("hide");}}
+$("fimg").addEventListener("input",()=>setPrev($("fimg").value.trim()));
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const max=900, k=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error("x")),"image/jpeg",0.82);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("x"));};
+    img.src=url;
+  });
+}
+$("ffile").onchange = async () => {
+  const f=$("ffile").files[0]; if(!f) return;
+  const note=$("fup"), btn=$("save");
+  note.className="sub"; note.textContent="Preparing photo..."; btn.disabled=true;
+  try{
+    const blob=await shrink(f);
+    note.textContent="Uploading photo...";
+    const name=Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+    const r=await fetch(URL_+"/storage/v1/object/product-images/"+name,{
+      method:"POST",
+      headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"image/jpeg","x-upsert":"false"},
+      body:blob});
+    if(!r.ok) throw new Error("up");
+    const pub=URL_+"/storage/v1/object/public/product-images/"+name;
+    $("fimg").value=pub; setPrev(pub);
+    note.className="sub ok"; note.textContent="Photo uploaded. Now tap Save product.";
+  }catch(e){
+    note.className="sub err"; note.textContent="Photo upload failed. Check your internet, or paste an image link instead.";
+  }
+  btn.disabled=false; $("ffile").value="";
+};
+
 function openForm(p){
   editId=p?p.id:null;
   $("ftitle").textContent=p?"Edit product":"Add product";
@@ -173,7 +215,7 @@ function openForm(p){
   const sel=p?.bikes||[], other=sel.filter(b=>!BIKES.includes(b));
   $("bikes").innerHTML=BIKES.map(b=>'<label><input type="checkbox" value="'+b+'"'+(sel.includes(b)?" checked":"")+'> '+b+'</label>').join("");
   $("fother").value=other.join(", ");
-  $("fimg").value=p?.image_url||""; $("fusd").value=p?.price_usd??""; $("flrd").value=p?.price_lrd??"";
+  $("fimg").value=p?.image_url||""; setPrev(p?.image_url||""); $("fup").className="sub"; $("fup").textContent="Choose a photo from your phone. It is made smaller and uploaded automatically."; $("fusd").value=p?.price_usd??""; $("flrd").value=p?.price_lrd??"";
   $("fcode").value=p?.code||""; $("factive").checked=p?p.active:true;
   $("fmsg").textContent=""; $("formCard").classList.remove("hide");
   $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
