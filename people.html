@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 People</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1,h2{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}button.red{background:var(--red);color:#fff;border-color:var(--red)}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold)}.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
+.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.item{cursor:pointer}.item b{display:block}.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+</style></head><body>
+<header><h1 id="ttl">People</h1><a class="btn" href="dashboard.html">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="admin.html">admin.html</a>, then come back here.</div>
+<section id="app" class="hide">
+<div class="bar"><input id="q" type="search" placeholder="Search name, ID, WhatsApp or location"><button class="gold" id="add">Add</button></div>
+<p class="msg" id="amsg"></p>
+<div id="formCard" class="card hide"><h2 id="ftitle"></h2>
+<label for="fn">Name</label><input id="fn" type="text">
+<label for="fw">WhatsApp number</label><input id="fw" type="text" inputmode="tel" placeholder="0770000000">
+<label for="fl">Location</label><input id="fl" type="text">
+<label for="fo">Notes</label><input id="fo" type="text">
+<div class="acts"><button class="gold" id="save">Save</button><button id="cancel">Cancel</button></div><p class="msg" id="fmsg"></p></div>
+<div id="list"></div></section></main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const type=new URLSearchParams(location.search).get("type")==="supplier"?"supplier":"customer";
+const W=type==="supplier"?"Supplier":"Customer";
+let token="",rows=[],editId=null,openId=null,delId=null;
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+$("ttl").textContent=W+"s";document.title="3M & V6 "+W+"s";
+async function rpc(fn,args){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem. Check your internet."}}}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide")}
+function wa(n){let d=String(n||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
+async function load(){const d=await rpc("admin_list_people",{p_token:token,p_kind:type});
+ if(!d.ok){if((d.error||"").toLowerCase().includes("log in"))return nologin();$("amsg").className="msg err";$("amsg").textContent=d.error;return}
+ rows=d.people||[];render()}
+function render(){const q=$("q").value.trim().toLowerCase();
+ const r=rows.filter(p=>!q||[p.code,p.name,p.whatsapp,p.location].join(" ").toLowerCase().includes(q));
+ if(!r.length){$("list").innerHTML='<div class="card sub">'+(rows.length?"No match.":"No "+type+"s yet. Tap Add.")+'</div>';return}
+ $("list").innerHTML=r.map(p=>{let m="";
+  if(delId===p.id)m='<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep</button></div>';
+  else if(openId===p.id)m='<label>Send WhatsApp message</label><input id="msg" type="text" placeholder="Type your message"><div class="acts"><button class="gold" data-wa="'+p.id+'">Send</button><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>';
+  return '<div class="card"><div class="item" data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.code)+' &middot; '+esc(p.whatsapp||"No WhatsApp")+' &middot; '+esc(p.location||"No location")+'</span></div>'+m+'</div>'}).join("")}
+$("q").oninput=render;
+$("list").onclick=async e=>{const t=e.target,it=t.closest(".item");
+ if(it&&!t.closest("button")){const id=+it.dataset.id;delId=null;openId=openId===id?null:id;render();return}
+ if(t.dataset.edit)openForm(rows.find(p=>p.id==t.dataset.edit));
+ if(t.dataset.del){delId=+t.dataset.del;render()}
+ if(t.dataset.no){delId=null;render()}
+ if(t.dataset.wa){const p=rows.find(x=>x.id==t.dataset.wa);if(!p.whatsapp){$("amsg").className="msg err";$("amsg").textContent="No WhatsApp number saved.";return}
+  window.open("https://wa.me/"+wa(p.whatsapp)+"?text="+encodeURIComponent($("msg").value),"_blank")}
+ if(t.dataset.yes){const d=await rpc("admin_delete_person",{p_token:token,p_id:+t.dataset.yes});delId=null;
+  if(!d.ok){$("amsg").className="msg err";$("amsg").textContent=d.error;render();return}
+  $("amsg").className="msg ok";$("amsg").textContent=W+" deleted.";openId=null;load()}};
+function openForm(p){editId=p?p.id:null;$("ftitle").textContent=(p?"Edit ":"Add ")+W.toLowerCase();
+ $("fn").value=p?.name||"";$("fw").value=p?.whatsapp||"";$("fl").value=p?.location||"";$("fo").value=p?.notes||"";
+ $("fmsg").textContent="";$("formCard").classList.remove("hide");$("formCard").scrollIntoView({behavior:"smooth"})}
+$("add").onclick=()=>openForm(null);$("cancel").onclick=()=>$("formCard").classList.add("hide");
+$("save").onclick=async()=>{if(!$("fn").value.trim()){$("fmsg").className="msg err";$("fmsg").textContent="Enter the name.";return}
+ $("fmsg").className="msg";$("fmsg").textContent="Saving...";
+ const d=await rpc("admin_save_person",{p_token:token,p_id:editId,p_kind:type,p_name:$("fn").value,p_whatsapp:$("fw").value,p_location:$("fl").value,p_notes:$("fo").value});
+ if(!d.ok){$("fmsg").className="msg err";$("fmsg").textContent=d.error||"Could not save.";return}
+ $("formCard").classList.add("hide");$("amsg").className="msg ok";$("amsg").textContent=W+" saved.";load()};
+if(token){$("app").classList.remove("hide");load()}else nologin();
+</script></body></html>
