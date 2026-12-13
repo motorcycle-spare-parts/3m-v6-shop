@@ -13,7 +13,7 @@ main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);bor
 label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
 input:focus,button:focus-visible{outline:3px solid var(--gold)}.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
 .sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
-.item{cursor:pointer}.item b{display:block}.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+.item{cursor:pointer}.item b{display:block}.acts{display:flex;gap:8px;margin-top:10px}.acts button,.acts a.btn{flex:1;padding:8px;text-align:center}
 </style></head><body>
 <header><h1 id="ttl">People</h1><a class="btn" href="dashboard.html">Dashboard</a></header>
 <main>
@@ -48,7 +48,7 @@ function render(){const q=$("q").value.trim().toLowerCase();
  if(!r.length){$("list").innerHTML='<div class="card sub">'+(rows.length?"No match.":"No "+type+"s yet. Tap Add.")+'</div>';return}
  $("list").innerHTML=r.map(p=>{let m="";
   if(delId===p.id)m='<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep</button></div>';
-  else if(openId===p.id)m='<label>Send WhatsApp message</label><input id="msg" type="text" placeholder="Type your message"><div class="acts"><button class="gold" data-wa="'+p.id+'">Send</button><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>';
+  else if(openId===p.id)m='<label>Send WhatsApp message</label><input id="msg" type="text" placeholder="Type your message"><div class="acts"><button class="gold" data-wa="'+p.id+'">Send</button><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>'+(type==="customer"?'<div class="acts"><a class="btn" href="finance.html?c='+p.id+'#customer">Past invoices</a><a class="btn" href="finance.html?c='+p.id+'#invoice">New invoice</a><a class="btn" href="finance.html?c='+p.id+'#unpaid">Unpaid &amp; payment</a></div>':"");
   return '<div class="card"><div class="item" data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.code)+' &middot; '+esc(p.whatsapp||"No WhatsApp")+' &middot; '+esc(p.location||"No location")+'</span></div>'+m+'</div>'}).join("")}
 $("q").oninput=render;
 $("list").onclick=async e=>{const t=e.target,it=t.closest(".item");
