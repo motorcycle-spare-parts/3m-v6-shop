@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Style and colors</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input[type=color]{width:100%;height:46px;border:2px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+input:focus,button:focus-visible,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.hide{display:none}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{display:flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:22px;height:22px;border-radius:50%;border:1px solid #0004}
+.acts{display:flex;gap:8px;margin-top:14px}.acts button{flex:1}
+#pv{border:1px solid var(--line);overflow:hidden;border-radius:12px}
+#pv .h{padding:14px;font-size:22px;font-weight:700}
+#pv .b{padding:14px}
+#pv .c{background:#fff;color:#222;border:1px solid #ddd;padding:12px;margin-top:10px}
+#pv .o,#pv .a{display:inline-block;padding:8px 14px;font-weight:600;margin-top:8px}
+#pv .a{margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Style and colors</h1>
+  <a class="btn" href="dashboard.html">Dashboard</a>
+  <a class="btn" href="content.html">Content</a>
+  <a class="btn" href="index.html">Public shop</a>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="gold" id="go">Log in</button></p>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h2>Ready-made looks</h2>
+      <p class="presets" id="presets"></p>
+    </div>
+    <div class="card">
+      <h2>Your own colors</h2>
+      <label for="c_main">Main color (header, footer, buttons)</label>
+      <input type="color" id="c_main">
+      <label for="c_acc">Second color (Share button, selected chips)</label>
+      <input type="color" id="c_acc">
+      <label for="c_bg">Page background</label>
+      <input type="color" id="c_bg">
+      <label for="s_corners">Corners</label>
+      <select id="s_corners"><option value="square">Square</option><option value="soft">Soft</option><option value="round">Round</option></select>
+      <label for="s_font">Letters</label>
+      <select id="s_font"><option value="condensed">Strong and narrow (current)</option><option value="classic">Classic (serif)</option><option value="simple">Simple</option></select>
+      <label for="s_cards">Product cards</label>
+      <select id="s_cards"><option value="flat">Flat</option><option value="shadow">With shadow</option></select>
+    </div>
+    <div class="card">
+      <h2>Preview</h2>
+      <div id="pv"><div class="h" id="pvh">3M &amp; V6 Shop for Liberia</div><div class="b" id="pvb">
+        <div class="c" id="pvc"><b>HLX125 Sprocket</b><br>$2.20<br><span class="o" id="pvo">Check your discount on WhatsApp</span></div>
+        <span class="a" id="pva">Share my shop</span>
+      </div></div>
+      <div class="acts"><button class="gold" id="save">Save style</button><button id="reset">Back to 3M &amp; V6 look</button></div>
+      <p class="msg" id="msg"></p>
+      <p class="sub" style="color:var(--mute)">Saved changes show on the public shop straight away.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co";
+const KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const DEF={main:"#d11f26",acc:"#f7b500",bg:"#fffdf6",corners:"soft",font:"condensed",cards:"flat"};
+const PRESETS=[
+ ["3M & V6 red and yellow",{main:"#d11f26",acc:"#f7b500",bg:"#fffdf6",corners:"soft",font:"condensed",cards:"flat"}],
+ ["Blue and white",{main:"#1457b8",acc:"#f7b500",bg:"#f4f8ff",corners:"soft",font:"condensed",cards:"shadow"}],
+ ["Green and white",{main:"#14804a",acc:"#f2c200",bg:"#f5fbf7",corners:"round",font:"simple",cards:"shadow"}],
+ ["Black and gold",{main:"#1c1c1c",acc:"#e0a800",bg:"#f6f5f1",corners:"square",font:"condensed",cards:"flat"}],
+ ["Orange and dark",{main:"#e8590c",acc:"#ffd43b",bg:"#fff8f2",corners:"round",font:"condensed",cards:"shadow"}]
+];
+const KEYMAP={color_main:"main",color_accent:"acc",color_bg:"bg",style_corners:"corners",style_font:"font",style_cards:"cards"};
+let token="";try{token=sessionStorage.getItem("tok")||"";}catch(e){}
+
+async function rpc(fn,args){
+  const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
+  let d;try{d=await r.json();}catch(e){d=null;}
+  if(!r.ok&&!d)return{ok:false,error:"Connection problem. Check your internet and try again."};
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"No answer from the server."};
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);}
+function expired(){token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false);$("lmsg").textContent="Your session ended. Please log in again.";}
+function say(t,ok){$("msg").className="msg "+(ok?"ok":"err");$("msg").textContent=t||"";}
+
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return;}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return;}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+
+const hex=/^#[0-9a-f]{6}$/i;
+function dark(h){const n=parseInt(h.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]>.45;}
+function get(){return{main:$("c_main").value,acc:$("c_acc").value,bg:$("c_bg").value,corners:$("s_corners").value,font:$("s_font").value,cards:$("s_cards").value};}
+function put(v){$("c_main").value=v.main;$("c_acc").value=v.acc;$("c_bg").value=v.bg;$("s_corners").value=v.corners;$("s_font").value=v.font;$("s_cards").value=v.cards;preview();}
+function preview(){
+  const v=get(),rad={square:"0px",soft:"6px",round:"16px"}[v.corners];
+  const ff={condensed:'"Barlow Condensed",Arial,sans-serif',classic:'Georgia,serif',simple:'system-ui,Arial,sans-serif'}[v.font];
+  const onm=dark(v.main)?"#1a1a1a":"#fff",ona=dark(v.acc)?"#1a1a1a":"#fff";
+  $("pv").style.fontFamily=ff;$("pv").style.borderRadius=rad;
+  $("pvh").style.cssText="background:"+v.main+";color:"+onm+";border-bottom:5px solid "+v.acc;
+  $("pvb").style.background=v.bg;
+  $("pvc").style.borderRadius=rad;$("pvc").style.borderTop="4px solid "+v.main;$("pvc").style.boxShadow=v.cards==="shadow"?"0 3px 10px rgba(0,0,0,.14)":"none";
+  $("pvo").style.cssText="background:"+v.main+";color:"+onm+";border-radius:"+rad;
+  $("pva").style.cssText="background:"+v.acc+";color:"+ona+";border-radius:"+rad;
+}
+$("presets").innerHTML=PRESETS.map((p,i)=>'<button data-p="'+i+'"><span class="sw" style="background:'+p[1].main+'"></span><span class="sw" style="background:'+p[1].acc+'"></span>'+p[0]+'</button>').join("");
+document.addEventListener("input",e=>{if(/^(c_|s_)/.test(e.target.id))preview();});
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.p){put(PRESETS[+t.dataset.p][1]);say("Look chosen. Tap Save style to use it.",true);return;}
+  if(t.id==="reset"){put(DEF);say("Tap Save style to go back to the 3M & V6 look.",true);return;}
+  if(t.id==="save"){
+    const v=get();say("Saving...",true);t.disabled=true;
+    for(const k in KEYMAP){
+      const d=await rpc("admin_save_setting",{p_token:token,p_key:k,p_value:v[KEYMAP[k]]});
+      if(!d.ok){t.disabled=false;if((d.error||"").toLowerCase().includes("log in")){expired();return;}say(d.error||"Could not save.",false);return;}
+    }
+    t.disabled=false;say("Saved. Open the public shop to see it.",true);
+  }
+});
+async function load(){
+  const d=await rpc("admin_list_content",{p_token:token});
+  if(!d.ok){if((d.error||"").toLowerCase().includes("log in")){expired();return;}say(d.error,false);put(DEF);return;}
+  const s=d.settings||{},v=Object.assign({},DEF);
+  for(const k in KEYMAP){const x=s[k];if(x&&(k.startsWith("style_")||hex.test(x)))v[KEYMAP[k]]=x;}
+  put(v);
+}
+if(token){show(true);load();}else show(false);
+</script>
+</body>
+</html>
