@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shop contacts</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input[type=color]{width:100%;height:46px;border:2px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+input:focus,button:focus-visible,select:focus{outline:3px solid var(--gold);outline-offset:1px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.hide{display:none}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{display:flex;align-items:center;gap:8px}
+.sw{display:inline-block;width:22px;height:22px;border-radius:50%;border:1px solid #0004}
+.acts{display:flex;gap:8px;margin-top:14px}.acts button{flex:1}
+#unused{border:1px solid var(--line);overflow:hidden;border-radius:12px}
+#pv .h{padding:14px;font-size:22px;font-weight:700}
+#pv .b{padding:14px}
+#pv .c{background:#fff;color:#222;border:1px solid #ddd;padding:12px;margin-top:10px}
+#pv .o,#pv .a{display:inline-block;padding:8px 14px;font-weight:600;margin-top:8px}
+#pv .a{margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shop contacts</h1>
+  <a class="btn" href="dashboard.html#public">Dashboard</a>
+  <a class="btn" href="index.html">Public shop</a>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <p><button class="gold" id="go">Log in</button></p>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h2>Order number</h2>
+      <p class="sub">Customers reach this WhatsApp number when they tap a product button or the green WhatsApp button.</p>
+      <label for="order_whatsapp">Order WhatsApp number</label>
+      <input id="order_whatsapp" type="text" inputmode="tel" placeholder="+231 77 000 0000">
+    </div>
+    <div class="card">
+      <h2>Enquiry numbers</h2>
+      <p class="sub">Shown under the sliding images. Each one has a Call button and a WhatsApp button.</p>
+      <label for="enquiry_phone_1">Phone 1</label>
+      <input id="enquiry_phone_1" type="text" inputmode="tel" placeholder="+231 77 000 0000">
+      <label for="enquiry_phone_2">Phone 2</label>
+      <input id="enquiry_phone_2" type="text" inputmode="tel" placeholder="+231 88 000 0000">
+    </div>
+    <div class="card">
+      <h2>Shop name</h2>
+      <label for="shop_name">Name at the top of the shop</label>
+      <input id="shop_name" type="text">
+      <label for="tagline">Line under the name</label>
+      <input id="tagline" type="text">
+    </div>
+    <div class="acts"><button class="gold" id="save">Save contacts</button></div>
+    <p class="msg" id="msg"></p>
+    <p class="sub">Write each number with the country code, for example +231. Changes show on the public shop straight away. Leave a number empty to hide it.</p>
+  </section>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co";
+const KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const KEYS=["order_whatsapp","enquiry_phone_1","enquiry_phone_2","shop_name","tagline"];
+let token="";try{token=sessionStorage.getItem("tok")||"";}catch(e){}
+async function rpc(fn,args){
+  const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
+  let d;try{d=await r.json();}catch(e){d=null;}
+  if(!r.ok&&!d)return{ok:false,error:"Connection problem. Check your internet and try again."};
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"No answer from the server."};
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);}
+function expired(){token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false);$("lmsg").textContent="Your session ended. Please log in again.";}
+function say(t,ok){$("msg").className="msg "+(ok?"ok":"err");$("msg").textContent=t||"";}
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return;}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return;}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+async function load(){
+  const d=await rpc("admin_list_content",{p_token:token});
+  if(!d.ok){if((d.error||"").toLowerCase().includes("log in")){expired();return;}say(d.error,false);return;}
+  const s=d.settings||{};
+  KEYS.forEach(k=>{$(k).value=s[k]||"";});
+}
+$("save").onclick=async()=>{
+  const b=$("save");b.disabled=true;say("Saving...",true);
+  for(const k of KEYS){
+    const d=await rpc("admin_save_setting",{p_token:token,p_key:k,p_value:$(k).value.trim()});
+    if(!d.ok){b.disabled=false;if((d.error||"").toLowerCase().includes("log in")){expired();return;}say(d.error||"Could not save.",false);return;}
+  }
+  b.disabled=false;say("Saved. Open the public shop to see it.",true);
+};
+if(token){show(true);load();}else show(false);
+</script>
+</body>
+</html>
