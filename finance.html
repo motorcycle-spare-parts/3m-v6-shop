@@ -41,11 +41,11 @@ function wireItems(kind){const box=$("items");box.innerHTML=itemRow(kind);
  box.onchange=e=>{const r=e.target.closest(".it");if(e.target.classList.contains("p"))fill(r);total()};box.oninput=total;
  $("addrow").onclick=()=>{box.insertAdjacentHTML("beforeend",itemRow(kind))};
  $("cur").onchange=()=>document.querySelectorAll(".it").forEach(fill)}
-async function show(){const h=(location.hash||"#invoice").slice(1),t=TABS.find(x=>x[0]===h)||TABS[0];open=null;msg("");
+async function show(){const h=(location.hash||"#invoice").slice(1),t=TABS.find(x=>x[0]===h)||((h==="customer"||h==="unpaid")?["customer","Customer"]:TABS[0]),qc=new URLSearchParams(location.search).get("c");open=null;msg("");
  $("tabs").innerHTML=TABS.map(x=>'<button data-t="'+x[0]+'" class="'+(x[0]===t[0]?"on":"")+'">'+x[1]+'</button>').join("");
  const v=$("v");
  if(t[0]==="invoice"){v.innerHTML='<div class="card"><h2>New invoice</h2><label>Customer</label><select id="cus">'+opt(L.customers,x=>x.id,x=>x.code+" "+x.name,"Choose customer")+'</select><label>Currency</label>'+cur+'<label>Items (part, quantity, price)</label><div id="items"></div><button id="addrow">Add item</button><div class="row" style="grid-template-columns:1fr 1fr"><div><label>Discount (optional)</label><input id="dis" type="number" min="0" step="any"></div><div><label>Other fee (optional)</label><input id="fee" type="number" min="0" step="any"></div></div><label>Other fee note</label><input id="fnote" type="text"><div class="row" style="grid-template-columns:1fr 1fr"><div><label>Paid now (0 = not paid)</label><input id="paid" type="number" min="0" step="any" value="0"></div><div><label>Payment method</label><select id="meth">'+M()+'</select></div></div><p><b id="tot">Total: 0</b></p><div class="acts"><button class="gold" id="save">Save invoice</button></div></div>';
-  wireItems("invoice");$("dis").oninput=$("fee").oninput=total;
+  wireItems("invoice");if(qc)$("cus").value=qc;$("dis").oninput=$("fee").oninput=total;
   $("save").onclick=async()=>{const it=rows().map(r=>({product_id:r.product_id,quantity:r.quantity,unit_price:+r.x}));
    const d=await rpc("admin_save_invoice",{p_customer_id:+$("cus").value||null,p_currency:$("cur").value,p_discount:+$("dis").value||0,p_other_fee:+$("fee").value||0,p_other_note:$("fnote").value,p_items:it,p_paid:+$("paid").value||0,p_method:$("meth").value||null});
    if(bad(d))return;location.href="invoice.html?n="+encodeURIComponent(d.number)}}
@@ -59,10 +59,16 @@ async function show(){const h=(location.hash||"#invoice").slice(1),t=TABS.find(x
  else if(t[0]==="refund"){const d=await rpc("admin_list_invoices");if(bad(d))return;
   v.innerHTML='<div class="card"><h2>Refund</h2><label>Invoice</label><select id="ri">'+opt(d.rows,x=>x.id,x=>x.number+" "+(x.who||"")+" "+x.total+" "+x.currency,"Choose invoice")+'</select><label>Amount</label><input id="ra" type="number" min="0" step="any"><label>Reason</label><input id="rr" type="text"><div class="acts"><button class="gold" id="save">Save refund</button></div></div>';
   $("save").onclick=async()=>{const r=await rpc("admin_save_refund",{p_invoice_id:+$("ri").value||null,p_amount:+$("ra").value,p_reason:$("rr").value});if(bad(r))return;msg("Refund saved.");$("ra").value="";$("rr").value=""}}
+ else if(t[0]==="customer"){const d=await rpc("admin_customer_account",{p_customer_id:+qc});if(bad(d))return;const c=d.customer||{},un=h==="unpaid",owed={};
+  d.rows.forEach(r=>{if(Number(r.balance)>0.005)owed[r.currency]=(owed[r.currency]||0)+Number(r.balance)});
+  cache=un?d.rows.filter(r=>Number(r.balance)>0.005):d.rows;
+  $("v").innerHTML='<div class="card"><h2>'+esc(c.name||"Customer")+'</h2><span class="sub">'+esc(c.code||"")+" &middot; "+esc(c.whatsapp||"")+'</span><p><b>Unpaid balance: '+(Object.entries(owed).map(([k,v])=>v.toFixed(2)+" "+k).join(" + ")||"None")+'</b></p><div class="acts"><button class="gold" data-go="invoice">New invoice</button><button data-go="customer">All invoices</button><button data-go="unpaid">Unpaid only</button></div></div><div id="list"></div>';
+  listView(false)}
  else{const bill=t[0]==="bills",d=await rpc(bill?"admin_list_bills":"admin_list_invoices");if(bad(d))return;cache=d.rows;listView(bill)}}
-function listView(bill){$("v").innerHTML=cache.map(r=>{const o=open===r.id,money=x=>(x==null?0:x)+" "+r.currency;
+function listView(bill){const pre=$("list")?"":'<div class="acts" style="margin-bottom:12px"><button class="gold" data-go="'+(bill?"bill":"invoice")+'">'+(bill?"+ Enter bill":"+ New invoice")+'</button></div>';($("list")||$("v")).innerHTML=pre+cache.map(r=>{const o=open===r.id,money=x=>(x==null?0:x)+" "+r.currency;
  return '<div class="card"><div class="item" data-id="'+r.id+'"><b>'+esc(bill?(r.who||"Bill")+" "+(r.date||""):r.number+" "+(r.who||""))+'</b><br><span class="sub">Total '+esc(money(r.total))+" &middot; Paid "+esc(money(r.paid))+" &middot; Balance "+esc(money(r.balance))+" &middot; "+esc(r.status||"")+'</span></div>'+(bill?'':'<div class="acts"><a class="btn" href="invoice.html?n='+encodeURIComponent(r.number)+'">View / send invoice</a></div>')+(o?'<label>Amount</label><input id="pa" type="number" min="0" step="any"><label>Method</label><select id="pm">'+M()+'</select><div class="acts"><button class="gold" data-pay="'+r.id+'">'+(bill?"Pay bill":"Receive payment")+'</button></div>':'')+'</div>'}).join("")||'<div class="card sub">Nothing yet.</div>'}
 document.addEventListener("click",async e=>{const t=e.target,b=t.closest("[data-t]");if(b){location.hash=b.dataset.t;return}
+ if(t.dataset.go){location.hash=t.dataset.go;return}
  const it=t.closest(".item");if(it&&$("v").contains(it)){const id=+it.dataset.id;open=open===id?null:id;listView(location.hash==="#bills");return}
  if(t.dataset.pay){const bill=location.hash==="#bills",d=await rpc(bill?"admin_pay_bill":"admin_pay_invoice",bill?{p_bill_id:+t.dataset.pay,p_amount:+$("pa").value,p_method:$("pm").value}:{p_invoice_id:+t.dataset.pay,p_amount:+$("pa").value,p_method:$("pm").value});if(bad(d))return;msg("Payment saved.");show()}});
 window.addEventListener("hashchange",show);
