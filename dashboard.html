@@ -45,6 +45,7 @@ textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2p
 </head>
 <body>
 <header>
+  <img id="logo" class="hide" alt="" style="height:40px;width:40px;border-radius:50%;object-fit:contain;background:#fff">
   <h1>3M &amp; V6 Dashboard</h1>
   <a class="btn hide" id="pub" href="index.html">Public shop</a>
   <button class="hide" id="out">Log out</button>
@@ -182,6 +183,7 @@ $("sTt").onclick=()=>copyTxt(sFull(),"Message and link copied. Open TikTok and p
 $("sCopy").onclick=()=>copyTxt(shopLink(),"Shop link copied.");
 $("sMore").onclick=async()=>{try{await navigator.share({title:"3M & V6 Shop for Liberia",text:sText(),url:shopLink()});}catch(e){}};
 if(token){show(true);render();}else show(false);
+fetch(URL_+"/rest/v1/settings?select=value&key=eq.shop_logo_url",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}}).then(r=>r.json()).then(a=>{if(a&&a[0]&&a[0].value){$("logo").src=a[0].value;$("logo").classList.remove("hide")}}).catch(()=>{});
 </script>
 </body>
 </html>
