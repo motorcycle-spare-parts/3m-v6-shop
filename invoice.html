@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Invoice</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--line:#d9d9d4;--mute:#666}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+.bar{max-width:720px;margin:0 auto;padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;flex:1 1 40%;text-align:center}
+button.gold{background:var(--gold)}
+.sheet{max-width:720px;margin:0 auto 24px;background:#fff;color:#1b1b1b;border:1px solid var(--line);border-top:8px solid var(--red);padding:20px}
+h1{margin:0;font-size:24px}.top{display:flex;justify-content:space-between;gap:10px;border-bottom:3px solid var(--gold);padding-bottom:10px}
+table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.tot{margin-left:auto;width:min(300px,100%)}.tot div{display:flex;justify-content:space-between;padding:3px 0}.tot .b{font-weight:700;border-top:2px solid #1b1b1b;margin-top:4px;padding-top:6px}
+.stamps{display:flex;gap:16px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.sub{color:var(--mute);font-size:14px}.err{color:var(--red);font-weight:600;padding:16px}.hide{display:none}
+@media print{body{background:#fff}.bar{display:none}.sheet{border:0;margin:0}}
+</style></head><body>
+<div class="bar" id="bar"><a class="btn" href="finance.html#invoices">Back</a><button class="gold" id="wa">Send on WhatsApp</button><button id="pdf">Save as PDF / Print</button><button id="cp">Copy text</button></div>
+<p class="err hide" id="e"></p><div class="sheet hide" id="s"></div>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="",D=null,TXT="";
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=x=>Number(x||0),f=x=>n(x).toLocaleString(undefined,{maximumFractionDigits:2});
+function wa(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
+function oval(a,b,c,col){return '<svg width="170" height="100" viewBox="0 0 170 100"><ellipse cx="85" cy="50" rx="80" ry="44" fill="none" stroke="'+col+'" stroke-width="4"/><ellipse cx="85" cy="50" rx="72" ry="36" fill="none" stroke="'+col+'" stroke-width="1.5"/><g fill="'+col+'" font-family="system-ui" font-weight="700" text-anchor="middle"><text x="85" y="38" font-size="15">'+a+'</text><text x="85" y="58" font-size="'+((b||"").length>9?10:20)+'">'+(b||"")+'</text><text x="85" y="74" font-size="10">'+(c||"")+'</text></g></svg>'}
+async function go(){
+ const num=new URLSearchParams(location.search).get("n");
+ if(!token||!num){$("e").textContent="Please log in on admin.html first, then open the invoice from Finances > Invoices.";$("e").classList.remove("hide");return}
+ let d;try{const r=await fetch(URL_+"/rest/v1/rpc/admin_get_invoice",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_number:num})});d=await r.json()}catch(e){d={ok:false,error:"Connection problem."}}
+ if(!d.ok){$("e").textContent=d.error||"Could not open the invoice.";$("e").classList.remove("hide");return}
+ D=d;const i=d.invoice,c=d.customer||{},t=d.totals||{},S=d.settings||{},cu=i.currency||"";
+ const shop=S.shop_name||"3M & V6 Shop for Liberia",tag=S.shop_tagline||"Motorcycle Spare Parts Dealer";
+ const wk=Object.keys(S).find(k=>/order.*whats|whatsapp/i.test(k)),phone=wk?S[wk]:"";
+ let sub=0;const rows=d.items.map(x=>{const l=n(x.quantity)*n(x.unit_price);sub+=l;return[x.description||"",n(x.quantity),n(x.unit_price),l]});
+ const dis=n(i.discount),fee=n(i.other_fee),total=sub-dis+fee,paid=n(t.paid),bal=total-paid;
+ const st=bal<=0.005?"PAID":paid>0?"BALANCE":"NOT PAID",col=st==="PAID"?"#0a7a3b":"#c8102e";
+ $("s").innerHTML='<div class="top"><div><h1>'+esc(shop)+'</h1><div class="sub">'+esc(tag)+'</div>'+(phone?'<div>WhatsApp: '+esc(phone)+'</div>':'')+'</div><div style="text-align:right"><b>INVOICE</b><div>'+esc(i.number)+'</div><div class="sub">'+esc((i.created_at||"").slice(0,10))+'</div></div></div>'
+  +'<p><b>'+esc(c.name||"")+'</b><br><span class="sub">'+esc(c.code||"")+' &middot; '+esc(c.whatsapp||"")+' &middot; '+esc(c.location||"")+'</span></p>'
+  +'<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+f(r[1])+'</td><td>'+f(r[2])+'</td><td>'+f(r[3])+'</td></tr>').join("")+'</table>'
+  +'<div class="tot"><div><span>Subtotal</span><span>'+f(sub)+' '+esc(cu)+'</span></div>'+(dis>0?'<div><span>Discount</span><span>-'+f(dis)+'</span></div>':'')+(fee>0?'<div><span>'+esc(i.other_fee_note||"Other fee")+'</span><span>'+f(fee)+'</span></div>':'')
+  +'<div class="b"><span>Total</span><span>'+f(total)+' '+esc(cu)+'</span></div><div><span>Paid</span><span>'+f(paid)+'</span></div><div class="b"><span>Balance</span><span>'+f(bal)+' '+esc(cu)+'</span></div></div>'
+  +'<div class="stamps">'+oval("3M &amp; V6","SHOP FOR LIBERIA","Motorcycle Spare Parts Dealer","#1b4d9b")+oval("Goods delivered",st,"",col)+'</div>';
+ $("s").classList.remove("hide");
+ TXT=shop+"\nInvoice "+i.number+" ("+(i.created_at||"").slice(0,10)+")\nCustomer: "+(c.name||"")+"\n\n"+rows.map(r=>r[0]+": "+f(r[1])+" x "+f(r[2])+" = "+f(r[3])).join("\n")+"\n\n"+(dis>0?"Discount: -"+f(dis)+"\n":"")+(fee>0?(i.other_fee_note||"Other fee")+": "+f(fee)+"\n":"")+"Total: "+f(total)+" "+cu+"\nPaid: "+f(paid)+"\nBalance: "+f(bal)+" "+cu+(phone?"\nWhatsApp: "+phone:"");
+ $("wa").onclick=()=>window.open("https://wa.me/"+(c.whatsapp?wa(c.whatsapp):"")+"?text="+encodeURIComponent(TXT),"_blank");
+ $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(TXT);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Could not copy"}};
+ $("pdf").onclick=()=>window.print();
+}
+go();
+</script></body></html>
