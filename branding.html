@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Logo and signature</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h2{margin:0 0 6px}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1;margin:0}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+input[type=file]{width:100%;margin:8px 0}.sub{color:var(--mute);font-size:14px}.msg{font-weight:600;min-height:1.4em}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.prev{display:block;max-width:100%;max-height:140px;background:#fff;border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:4px}
+canvas{width:100%;height:150px;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none;display:block;margin:8px 0}.acts{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body>
+<header><h1>Logo and signature</h1><a class="btn" href="dashboard.html#public">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="admin.html">admin.html</a>, then come back here.</div>
+<div id="app" class="hide">
+<div class="card"><h2>Shop logo</h2><p class="sub">Shows at the top of every invoice. Use a clear square picture, for example the round 3M &amp; V6 badge.</p>
+<img id="pl" class="prev hide" alt=""><input type="file" id="fl" accept="image/*"><div class="acts"><button id="rl">Remove logo</button></div><p class="msg" id="ml"></p></div>
+<div class="card"><h2>Admin signature</h2><p class="sub">Sign on plain white paper with a black pen and take a photo in good light, or draw it with your finger below.</p>
+<img id="ps" class="prev hide" alt=""><input type="file" id="fs" accept="image/*">
+<p class="sub" style="margin-bottom:0">Or draw it here:</p><canvas id="cv" width="600" height="200"></canvas>
+<div class="acts"><button class="gold" id="sd">Save drawing</button><button id="cd">Clear</button><button id="rs">Remove signature</button></div><p class="msg" id="ms"></p></div>
+</div></main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const K={l:"shop_logo_url",s:"admin_signature_url"},MAX={l:500,s:600};
+async function rpc(fn,a){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_token:token},a))});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem."}}}
+function say(k,t,e){const m=$("m"+k);m.className="msg "+(e?"err":"ok");m.textContent=t}
+function prev(k,u){const i=$("p"+k);if(u){i.src=u;i.classList.remove("hide")}else{i.removeAttribute("src");i.classList.add("hide")}}
+function toBlob(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(),"image/jpeg",0.88))}
+function fromFile(f,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{toBlob(i,i.width,i.height,max).then(res,rej);URL.revokeObjectURL(u)};i.onerror=rej;i.src=u})}
+async function store(k,blob){say(k,"Uploading...");
+ try{const name=(k==="l"?"logo-":"signature-")+Date.now()+".jpg";
+  const r=await fetch(URL_+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+  if(!r.ok)throw 0;const url=URL_+"/storage/v1/object/public/product-images/"+name;await keep(k,url)}
+ catch(e){say(k,"Upload failed. Check your internet and try again.",1)}}
+async function keep(k,url){const d=await rpc("admin_save_setting",{p_key:K[k],p_value:url});
+ if(!d.ok){if(/log in/i.test(d.error||""))return nologin();say(k,d.error||"Could not save.",1);return}
+ prev(k,url);say(k,url?"Saved. It will show on new invoices.":"Removed.")}
+function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide")}
+$("fl").onchange=async()=>{const f=$("fl").files[0];if(!f)return;try{await store("l",await fromFile(f,MAX.l))}catch(e){say("l","Could not read that picture.",1)}$("fl").value=""};
+$("fs").onchange=async()=>{const f=$("fs").files[0];if(!f)return;try{await store("s",await fromFile(f,MAX.s))}catch(e){say("s","Could not read that picture.",1)}$("fs").value=""};
+$("rl").onclick=()=>keep("l","");$("rs").onclick=()=>keep("s","");
+const cv=$("cv"),cx=cv.getContext("2d");let dr=false,drew=false;
+function clr(){cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);cx.strokeStyle="#111";cx.lineWidth=4;cx.lineCap="round";drew=false}clr();
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+cv.onpointerdown=e=>{dr=true;drew=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke()};
+cv.onpointermove=e=>{if(!dr)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};cv.onpointerup=cv.onpointercancel=()=>{dr=false};
+$("cd").onclick=clr;
+$("sd").onclick=async()=>{if(!drew){say("s","Draw your signature first.",1);return}cv.toBlob(b=>store("s",b),"image/jpeg",0.9)};
+(async()=>{if(!token){nologin();$("nolog").classList.remove("hide");return}
+ $("app").classList.remove("hide");
+ try{const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.("+K.l+","+K.s+")",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();
+  (a||[]).forEach(x=>{if(x.key===K.l)prev("l",x.value);if(x.key===K.s)prev("s",x.value)})}catch(e){}})();
+</script></body></html>
