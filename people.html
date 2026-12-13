@@ -58,7 +58,7 @@ $("list").onclick=async e=>{const t=e.target,it=t.closest(".item");
  if(t.dataset.no){delId=null;render()}
  if(t.dataset.wa){const p=rows.find(x=>x.id==t.dataset.wa);if(!p.whatsapp){$("amsg").className="msg err";$("amsg").textContent="No WhatsApp number saved.";return}
   window.open("https://wa.me/"+wa(p.whatsapp)+"?text="+encodeURIComponent($("msg").value),"_blank")}
- if(t.dataset.yes){const d=await rpc("admin_delete_person",{p_token:token,p_id:+t.dataset.yes});delId=null;
+ if(t.dataset.yes){const d=await rpc("admin_delete_person",{p_token:token,p_id:+t.dataset.yes,p_kind:type});delId=null;
   if(!d.ok){$("amsg").className="msg err";$("amsg").textContent=d.error;render();return}
   $("amsg").className="msg ok";$("amsg").textContent=W+" deleted.";openId=null;load()}};
 function openForm(p){editId=p?p.id:null;$("ftitle").textContent=(p?"Edit ":"Add ")+W.toLowerCase();
