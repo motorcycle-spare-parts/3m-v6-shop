@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Stock</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h2{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1;margin:0}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold,.tabs button.on{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+label{display:block;font-weight:600;margin:12px 0 4px}input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}.low{border-left:6px solid var(--red)}.n{font-size:22px;font-weight:700}.bar{display:flex;gap:8px}.bar input{flex:1}
+</style></head><body>
+<header><h1>Stock</h1><a class="btn" href="dashboard.html#stock">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="admin.html">admin.html</a>, then come back here.</div>
+<div id="app" class="hide"><div class="tabs"><button id="t1" class="on">Stock levels</button><button id="t2">Damaged / lost / add</button></div><p class="msg" id="m"></p><div id="v"></div></div>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="",rows=[],low=5,lowOnly=false;try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function rpc(fn,a){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_token:token},a||{}))});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem."}}}
+function msg(t,e){$("m").className="msg "+(e?"err":"ok");$("m").textContent=t||""}
+function bad(d){if(d.ok)return false;if(/log in/i.test(d.error||"")){$("app").classList.add("hide");$("nolog").classList.remove("hide")}else msg(d.error||"Error",1);return true}
+const name=p=>(p.code?p.code+" ":"")+(p.brand?p.brand+" ":"")+p.name;
+function levels(){const q=($("q")?$("q").value:"").toLowerCase();
+ const r=rows.filter(p=>(!q||name(p).toLowerCase().includes(q))&&(!lowOnly||Number(p.in_stock)<=low));
+ $("list").innerHTML=r.map(p=>'<div class="card row '+(Number(p.in_stock)<=low?"low":"")+'"><div><b>'+esc(name(p))+'</b>'+(Number(p.in_stock)<=low?'<br><span class="sub err">Low stock</span>':'')+'</div><span class="n">'+Number(p.in_stock)+'</span></div>').join("")||'<div class="card sub">Nothing to show.</div>'}
+async function show(adj){msg("");$("t1").classList.toggle("on",!adj);$("t2").classList.toggle("on",adj);
+ const d=await rpc("admin_stock_list");if(bad(d))return;rows=d.rows;
+ if(!adj){$("v").innerHTML='<div class="bar"><input id="q" type="search" placeholder="Search part or code"></div><div class="row" style="margin:10px 0"><label style="margin:0">Low when stock is at or below</label><input id="lv" type="number" min="0" value="'+low+'" style="width:90px"></div><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input id="lo" type="checkbox" style="width:auto"'+(lowOnly?" checked":"")+'> Show low stock only</label><div id="list"></div>';
+  $("q").oninput=levels;$("lv").onchange=()=>{low=+$("lv").value||0;levels()};$("lo").onchange=()=>{lowOnly=$("lo").checked;levels()};levels()}
+ else{$("v").innerHTML='<div class="card"><h2>Stock adjustment</h2><label>Part</label><select id="ap"><option value="">Choose part</option>'+rows.map(p=>'<option value="'+p.id+'">'+esc(name(p))+' (in stock '+Number(p.in_stock)+')</option>').join("")+'</select><label>What happened</label><select id="at"><option value="-1">Damaged or lost (remove)</option><option value="1">Found or add (increase)</option></select><label>Quantity</label><input id="aq" type="number" min="0" step="any" inputmode="decimal"><label>Reason</label><input id="ar" type="text"><p><button class="gold" id="as">Save adjustment</button></p></div>';
+  $("as").onclick=async()=>{const q=Math.abs(+$("aq").value)*(+$("at").value);const r=await rpc("admin_save_adjustment",{p_product_id:+$("ap").value||null,p_quantity:q,p_reason:$("ar").value});if(bad(r))return;msg("Adjustment saved.");show(true)}}}
+$("t1").onclick=()=>show(false);$("t2").onclick=()=>show(location.hash==="#adjust"&&false||true);
+(async()=>{if(!token){$("nolog").classList.remove("hide");return}
+ try{const r=await fetch(URL_+"/rest/v1/settings?select=value&key=eq.low_stock_level",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();if(a&&a[0]&&a[0].value!==""&&!isNaN(+a[0].value))low=+a[0].value}catch(e){}
+ $("app").classList.remove("hide");show(location.hash==="#adjust")})();
+</script></body></html>
