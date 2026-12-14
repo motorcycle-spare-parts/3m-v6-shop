@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Stamps and QR</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--line:#d9d9d4;--mute:#666}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+header{background:var(--red);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--gold)}
+header b{font-size:18px}
+main{max-width:720px;margin:0 auto;padding:12px 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:18px}.sub{color:var(--mute);font-size:14px}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block;margin:6px 6px 0 0}
+button.gold{background:var(--gold)}
+input{font:16px system-ui;width:100%;padding:10px;border:2px solid var(--line);border-radius:10px;margin:6px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.qr svg{width:150px;height:150px;display:block}
+.hide{display:none}.err{color:var(--red);font-weight:600}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+</head><body>
+<header><b>Stamps and QR</b><a class="btn" style="margin:0" href="dashboard.html">Dashboard</a></header>
+<main>
+<p class="err hide" id="e">Please log in on admin.html first, then open this page from the dashboard.</p>
+<div id="app" class="hide">
+ <div class="card"><h2>Shop QR code</h2>
+  <p class="sub">This QR goes on every invoice. It opens your public shop.</p>
+  <input id="link" inputmode="url" aria-label="Shop link">
+  <div class="row"><div class="qr" id="qr"></div></div>
+  <button class="gold" id="dq">Download QR picture</button><button id="tq">Test the link</button>
+  <p class="sub">Invoices use the shop link set in Shop settings (shop_url). If none is set, they use this shop's own address.</p>
+ </div>
+ <div class="card"><h2>Stamp 1: Shop stamp</h2><p class="sub">Blue oval, on every invoice.</p>
+  <div id="s1"></div><button id="d1">Download stamp</button></div>
+ <div class="card"><h2>Stamp 2: Goods delivered</h2><p class="sub">Red oval. Invoices pick PAID, BALANCE or NOT PAID automatically from the payments.</p>
+  <div class="row" id="s2"></div><button id="d2">Download all three</button></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let token="";
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+function oval(a,b,c,col){return '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="100" viewBox="0 0 170 100"><ellipse cx="85" cy="50" rx="80" ry="44" fill="none" stroke="'+col+'" stroke-width="4"/><ellipse cx="85" cy="50" rx="72" ry="36" fill="none" stroke="'+col+'" stroke-width="1.5"/><g fill="'+col+'" font-family="system-ui,Arial,sans-serif" font-weight="700" text-anchor="middle"><text x="85" y="38" font-size="15">'+a+'</text><text x="85" y="58" font-size="'+((b||"").length>9?10:20)+'">'+(b||"")+'</text><text x="85" y="74" font-size="10">'+(c||"")+'</text></g></svg>'}
+function qrsvg(link){try{const q=qrcode(0,"M");q.addData(link);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return ""}}
+function save(svg,name,w,h){
+ const img=new Image(),u="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg.replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" ').replace(/(xmlns="http:\/\/www.w3.org\/2000\/svg" )(xmlns="http:\/\/www.w3.org\/2000\/svg" )/,"$1"));
+ img.onload=()=>{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);const a=document.createElement("a");a.download=name;a.href=c.toDataURL("image/png");document.body.appendChild(a);a.click();a.remove()};
+ img.onerror=()=>alert("Could not make the picture.");img.src=u}
+function draw(){
+ const link=$("link").value.trim()||location.origin+"/";const q=qrsvg(link);
+ $("qr").innerHTML=q||'<span class="err">QR could not load. Check your internet and reload.</span>';
+ $("dq").onclick=()=>q&&save(q,"shop-qr.png",600,600);
+ $("tq").onclick=()=>window.open(link,"_blank");
+}
+if(!token){$("e").classList.remove("hide")}else{
+ $("app").classList.remove("hide");
+ $("link").value=location.origin+"/";
+ $("s1").innerHTML=oval("3M &amp; V6","SHOP FOR LIBERIA","Motorcycle Spare Parts Dealer","#1b4d9b");
+ const sts=[["PAID","#0a7a3b"],["BALANCE","#c8102e"],["NOT PAID","#c8102e"]];
+ $("s2").innerHTML=sts.map(s=>oval("Goods delivered",s[0],"",s[1])).join("");
+ $("d1").onclick=()=>save(oval("3M &amp; V6","SHOP FOR LIBERIA","Motorcycle Spare Parts Dealer","#1b4d9b"),"stamp-shop.png",680,400);
+ $("d2").onclick=()=>sts.forEach((s,k)=>setTimeout(()=>save(oval("Goods delivered",s[0],"",s[1]),"stamp-"+s[0].toLowerCase().replace(" ","-")+".png",680,400),k*600));
+ $("link").oninput=draw;draw();
+}
+</script></body></html>
