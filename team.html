@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Contractors and Partners</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1,h2{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold,.tabs button.on{background:var(--gold);color:#1b1b1b}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+textarea{min-height:140px}input[type=checkbox]{width:auto;margin-right:8px}label.chk{display:flex;align-items:center;font-weight:600}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--gold)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}
+.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
+.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.item{cursor:pointer}.item b{display:block}.acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border:2px solid var(--line);border-radius:20px;padding:2px 9px;margin-right:6px;color:var(--mute)}
+.tag.on{border-color:#0a7a3b;color:#0a7a3b}
+</style></head><body>
+<header><h1 id="ttl">Contractors</h1><a class="btn" href="dashboard.html#staff">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="dashboard.html">the dashboard</a>, then come back here.</div>
+<section id="app" class="hide">
+<div class="tabs"><button id="tC">Contractors</button><button id="tP">Partners</button></div>
+<div class="bar"><input id="q" type="search" placeholder="Search name, ID, phone or location"><button class="gold" id="add">Add</button></div>
+<p class="msg" id="amsg"></p>
+<div id="formCard" class="card hide"><h2 id="ftitle"></h2>
+<label for="fn">Name</label><input id="fn" type="text">
+<label for="fc">Phone / WhatsApp</label><input id="fc" type="text" inputmode="tel">
+<label for="fl">Location</label><input id="fl" type="text">
+<label for="fr">Reference contact</label><input id="fr" type="text">
+<label for="fo">Notes</label><input id="fo" type="text">
+<div id="cOnly"><label for="fm">Commission %</label><input id="fm" type="number" inputmode="decimal" min="0" max="100" step="0.1">
+<label class="chk"><input id="fs" type="checkbox">Stock holder (keeps stock for the shop)</label>
+<label class="chk"><input id="fv" type="checkbox">Show on the public shop as a nearby stock holder</label></div>
+<label class="chk"><input id="fa" type="checkbox" checked>Active</label>
+<label for="fg">Agreement</label><textarea id="fg" placeholder="Write the agreement, or tap Insert template"></textarea>
+<div class="acts"><button id="tpl">Insert template</button><button id="prn">Print agreement</button></div>
+<div class="acts"><button class="gold" id="save">Save</button><button id="cancel">Cancel</button></div><p class="msg" id="fmsg"></p></div>
+<div id="list"></div></section></main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+let kind=new URLSearchParams(location.search).get("type")==="partner"?"partner":"contractor";
+let token="",rows=[],editId=null;
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const W=()=>kind==="partner"?"Partner":"Contractor";
+async function rpc(fn,args){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem. Check your internet."}}}
+function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide")}
+function setKind(k){kind=k;$("ttl").textContent=W()+"s";document.title="3M & V6 "+W()+"s";$("tC").classList.toggle("on",k==="contractor");$("tP").classList.toggle("on",k==="partner");$("cOnly").classList.toggle("hide",k==="partner");$("formCard").classList.add("hide");load()}
+async function load(){const d=await rpc("admin_list_team",{p_token:token,p_kind:kind});
+ if(!d.ok){if((d.error||"").toLowerCase().includes("log in"))return nologin();$("amsg").className="msg err";$("amsg").textContent=d.error;return}
+ rows=d.people||[];render()}
+function render(){const q=$("q").value.trim().toLowerCase();
+ const r=rows.filter(p=>!q||[p.code,p.name,p.contact,p.location].join(" ").toLowerCase().includes(q));
+ if(!r.length){$("list").innerHTML='<div class="card sub">'+(rows.length?"No match.":"No "+kind+"s yet. Tap Add.")+'</div>';return}
+ $("list").innerHTML=r.map(p=>'<div class="card"><div class="item" data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.code)+' &middot; '+esc(p.contact||"No phone")+' &middot; '+esc(p.location||"No location")+'</span><div style="margin-top:6px">'+(p.active===false?'<span class="tag">Inactive</span>':'<span class="tag on">Active</span>')+(kind==="contractor"?(p.stock?'<span class="tag on">Stock holder</span>':'')+(p.visible?'<span class="tag on">Public</span>':'')+'<span class="tag">'+(p.commission||0)+'%</span>':'')+(p.agreement?'<span class="tag on">Agreement</span>':'<span class="tag">No agreement</span>')+'</div></div></div>').join("")}
+$("q").oninput=render;
+$("list").onclick=e=>{const it=e.target.closest(".item");if(it)openForm(rows.find(p=>p.id==it.dataset.id))};
+function openForm(p){editId=p?p.id:null;$("ftitle").textContent=(p?"Edit ":"Add ")+W().toLowerCase();
+ $("fn").value=p?.name||"";$("fc").value=p?.contact||"";$("fl").value=p?.location||"";$("fr").value=p?.ref||"";$("fo").value=p?.notes||"";
+ $("fm").value=p?.commission??"";$("fs").checked=!!p?.stock;$("fv").checked=!!p?.visible;$("fa").checked=p?p.active!==false:true;$("fg").value=p?.agreement||"";
+ $("fmsg").textContent="";$("formCard").classList.remove("hide");$("formCard").scrollIntoView({behavior:"smooth"})}
+$("add").onclick=()=>openForm(null);$("cancel").onclick=()=>$("formCard").classList.add("hide");
+$("tC").onclick=()=>setKind("contractor");$("tP").onclick=()=>setKind("partner");
+$("tpl").onclick=()=>{const n=$("fn").value.trim()||"________";
+ $("fg").value="AGREEMENT\n\nBetween 3M & V6 Shop for Liberia and "+n+" ("+kind+").\n\n1. "+n+" will sell and handle 3M & V6 motorcycle spare parts honestly and at the prices set by the shop.\n2. "+(kind==="contractor"?"Commission is "+($("fm").value||"__")+"% of each sale paid for.\n3. Stock given to "+n+" stays the property of the shop and must be returned or paid for on request.\n4. ":"")+"Records of all sales and money received must be kept and shown to the shop on request.\n"+(kind==="contractor"?"5. ":"3. ")+"Either side may end this agreement by telling the other.\n\nShop signature: ____________   Date: ________\n"+W()+" signature: ____________   Date: ________"};
+$("prn").onclick=()=>{const w=window.open("","_blank");if(!w)return;w.document.write("<title>Agreement</title><body style='font:16px/1.5 system-ui;padding:24px;white-space:pre-wrap'>"+esc($("fg").value)+"</body>");w.document.close();w.print()};
+$("save").onclick=async()=>{if(!$("fn").value.trim()){$("fmsg").className="msg err";$("fmsg").textContent="Enter the name.";return}
+ $("fmsg").className="msg";$("fmsg").textContent="Saving...";
+ const d=await rpc("admin_save_team",{p_token:token,p_id:editId,p_kind:kind,p_name:$("fn").value,p_contact:$("fc").value,p_location:$("fl").value,p_ref:$("fr").value,p_notes:$("fo").value,p_agreement:$("fg").value,p_commission:kind==="contractor"?(parseFloat($("fm").value)||0):null,p_stock:$("fs").checked,p_visible:$("fv").checked,p_active:$("fa").checked});
+ if(!d.ok){$("fmsg").className="msg err";$("fmsg").textContent=d.error||"Could not save.";return}
+ $("formCard").classList.add("hide");$("amsg").className="msg ok";$("amsg").textContent=W()+" saved.";load()};
+if(token){$("app").classList.remove("hide");setKind(kind)}else nologin();
+</script></body></html>
