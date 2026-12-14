@@ -116,8 +116,8 @@ const TABS=[
  ["Stock and profit","Stock value and profit","reports.html#profit"],
  ["Staff","Sales by staff, salaries",null]]},
 {id:"messages",name:"Messages",secs:[
- ["Send on WhatsApp","Pick many customers, suppliers, staff or contractors at once",null],
- ["Default messages","Editable ready-made message for each send option",null],
+ ["Send on WhatsApp","Pick many customers, suppliers, staff or contractors at once","messages.html"],
+ ["Default messages","Editable ready-made message for each send option","messages.html"],
  ["Join list","Visitors who joined the shop, copy all numbers",C]]},
 {id:"public",name:"Public shop",secs:[
  ["Shop contacts","Order WhatsApp number, 2 enquiry phones, shop name and tagline","contacts.html"],
@@ -129,8 +129,8 @@ const TABS=[
  ["Shop settings","Shop name, phone numbers and other words",C],
  ["Open the public shop","See the shop as a visitor","index.html"]]},
 {id:"more",name:"More",secs:[
- ["Edit anything","Shop name, logo, banner and more, by category",null],
- ["Backup","Save all shop information",null]]}
+ ["Edit anything","Shop name, logo, banner and more, by category","more.html"],
+ ["Backup","Save all shop information","more.html#backup"]]}
 ];
 let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
 const st=t=>({r:t.secs.filter(s=>s[2]).length,n:t.secs.length});
