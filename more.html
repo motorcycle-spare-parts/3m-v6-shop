@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 More</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1,h2{margin:0}h2{font-size:18px}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold)}
+.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.links a{text-align:center}
+</style></head><body>
+<header><h1>More</h1><a class="btn" href="dashboard.html#more">Dashboard</a></header>
+<main>
+<div class="card" id="backup"><h2>Backup</h2><p class="sub">Saves all shop information as one data file on your phone: people, products, orders, invoices, payments, bills, stock, messages and settings. Staff codes are not included.</p><button class="gold" id="bk">Download backup</button><p class="msg" id="bmsg"></p></div>
+<div class="card"><h2>Edit anything</h2><p class="sub">Open the page where each thing is edited.</p>
+<p><b>Shop</b></p><div class="links"><a class="btn" href="contacts.html">Contacts and name</a><a class="btn" href="branding.html">Logo and signature</a><a class="btn" href="style.html">Colors and style</a><a class="btn" href="content.html">Banner, tiles, words</a></div>
+<p><b>People</b></p><div class="links"><a class="btn" href="customers.html">Customers</a><a class="btn" href="suppliers.html">Suppliers</a><a class="btn" href="team.html">Contractors, partners</a><a class="btn" href="permissions.html">Staff permissions</a></div>
+<p><b>Goods and money</b></p><div class="links"><a class="btn" href="admin.html">Products</a><a class="btn" href="stock.html">Stock</a><a class="btn" href="finance.html">Invoices, bills, expenses</a><a class="btn" href="customer_tools.html">Orders and chat</a></div></div>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const say=(t,ok)=>{const m=document.getElementById("bmsg");m.className="msg "+(ok?"ok":"err");m.textContent=t};
+document.getElementById("bk").onclick=async()=>{
+ if(!token)return say("Please log in first on the dashboard, then come back here.");
+ say("Preparing backup...",1);let d;
+ try{const r=await fetch(URL_+"/rest/v1/rpc/admin_backup",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token})});d=await r.json()}catch(e){return say("Connection problem. Check your internet.")}
+ if(!d||!d.ok)return say((d&&(d.error||d.message))||"Backup failed.");
+ const n=Object.keys(d.data).reduce((s,k)=>s+d.data[k].length,0);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:"application/json"}));
+ a.download="3mv6-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
+ say("Backup downloaded: "+n+" records.",1)};
+</script></body></html>
