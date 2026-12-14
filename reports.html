@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Reports</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h2{margin:14px 0 6px;font-size:19px}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1;margin:0}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.tabs button.on,button.gold{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;padding:10px 4px}.dates{display:flex;gap:8px;margin-bottom:10px}.dates div{flex:1}.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.hide{display:none}
+.row{display:flex;justify-content:space-between;gap:10px}.bar{height:8px;background:var(--gold);border-radius:4px;margin-top:6px}.big{font-size:22px;font-weight:700}
+</style></head><body>
+<header><h1>Reports</h1><a class="btn" href="dashboard.html#reports">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="admin.html">admin.html</a>, then come back here.</div>
+<div id="app" class="hide"><div class="tabs"><button data-r="sales">Sales</button><button data-r="owed">Money owed</button><button data-r="profit">Stock &amp; profit</button></div>
+<div class="dates" id="dt"><div><span class="sub">From</span><input id="df" type="date"></div><div><span class="sub">To</span><input id="dto" type="date"></div></div>
+<p class="msg err" id="m"></p><div id="v"></div></div>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f=x=>Number(x||0).toLocaleString(undefined,{maximumFractionDigits:2});
+async function rpc(fn,a){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_token:token},a||{}))});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem."}}}
+function bad(d){if(d.ok)return false;if(/log in/i.test(d.error||"")){$("app").classList.add("hide");$("nolog").classList.remove("hide")}else $("m").textContent=d.error||"Error";return true}
+const rowc=(a,b)=>'<div class="card"><div class="row"><b>'+a+'</b><span>'+b+'</span></div></div>';
+async function show(){const r=(location.hash||"#sales").slice(1);$("m").textContent="";
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.r===r));
+ $("dt").classList.toggle("hide",r==="owed");const a={p_from:$("df").value,p_to:$("dto").value},v=$("v");v.innerHTML="";
+ if(r==="owed"){const d=await rpc("admin_report_owed");if(bad(d))return;
+  v.innerHTML='<h2>Customers who owe us</h2>'+(d.customers.map(x=>rowc(esc(x.name||"Customer"),f(x.balance)+" "+esc(x.currency))).join("")||'<div class="card sub">Nobody owes us.</div>')+'<h2>We owe suppliers</h2>'+(d.suppliers.map(x=>rowc(esc(x.name||"Supplier"),f(x.balance)+" "+esc(x.currency))).join("")||'<div class="card sub">We owe nobody.</div>')}
+ else if(r==="profit"){const d=await rpc("admin_report_profit",a);if(bad(d))return;
+  v.innerHTML='<h2>Sales and profit</h2>'+(d.profit.map(x=>'<div class="card"><div class="row"><span>Sales</span><b>'+f(x.sales)+' '+esc(x.currency)+'</b></div><div class="row"><span>Cost of goods sold</span><b>'+f(x.cost)+'</b></div><div class="row big"><span>Profit</span><span>'+f(Number(x.sales)-Number(x.cost))+' '+esc(x.currency)+'</span></div></div>').join("")||'<div class="card sub">No sales in these dates.</div>')+'<p class="sub">Cost uses the average cost from your bills, in the same currency as the invoice.</p><h2>Stock value now</h2>'+(d.stock_value.map(x=>rowc("At cost",f(x.value)+" "+esc(x.currency))).join("")||'<div class="card sub">No bills entered yet.</div>')}
+ else{const d=await rpc("admin_report_sales",a);if(bad(d))return;const mx={};d.days.forEach(x=>mx[x.currency]=Math.max(mx[x.currency]||0,Number(x.total)));
+  v.innerHTML='<h2>By day</h2>'+(d.days.map(x=>'<div class="card"><div class="row"><b>'+esc(x.day)+'</b><span>'+f(x.total)+' '+esc(x.currency)+'</span></div><div class="sub">'+x.n+' invoice(s), paid '+f(x.paid)+'</div><div class="bar" style="width:'+Math.max(3,Number(x.total)/(mx[x.currency]||1)*100)+'%"></div></div>').join("")||'<div class="card sub">No sales in these dates.</div>')
+   +'<h2>By customer</h2>'+d.customers.map(x=>rowc(esc(x.name||"Customer"),f(x.total)+" "+esc(x.currency)+' <span class="sub">(owes '+f(x.balance)+')</span>')).join("")
+   +'<h2>By item</h2>'+d.items.map(x=>rowc(esc(x.description),f(x.quantity)+" sold, "+f(x.amount)+" "+esc(x.currency))).join("")}}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.r});
+window.addEventListener("hashchange",show);$("df").onchange=$("dto").onchange=show;
+(()=>{if(!token){$("nolog").classList.remove("hide");return}
+ const n=new Date(),iso=d=>d.toISOString().slice(0,10);$("df").value=iso(new Date(n.getFullYear(),n.getMonth(),1));$("dto").value=iso(n);
+ $("app").classList.remove("hide");show()})();
+</script></body></html>
