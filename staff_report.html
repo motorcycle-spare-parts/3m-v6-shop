@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Sales by Staff</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:8px 0 4px}input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold)}
+.row{display:flex;gap:10px}.row>div{flex:1}.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button{flex:1 1 28%;padding:8px}
+.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.hide{display:none}
+.big{font-size:26px;font-weight:700}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;text-align:center}.grid span{display:block;font-size:13px;color:var(--mute)}
+</style></head><body>
+<header><h1>Sales by staff</h1><a class="btn" href="dashboard.html#reports">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="dashboard.html">the dashboard</a>, then come back here.</div>
+<section id="app" class="hide">
+<div class="card"><div class="row"><div><label for="f">From</label><input id="f" type="date"></div><div><label for="t">To</label><input id="t" type="date"></div></div>
+<div class="acts"><button id="bt">Today</button><button id="bm">This month</button><button id="ba">All time</button><button class="gold" id="go">Show</button></div></div>
+<p class="msg err" id="amsg"></p><div id="out"></div></section></main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="";try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const m=n=>Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const iso=d=>d.toISOString().slice(0,10);
+function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide")}
+async function run(){$("amsg").textContent="Loading...";$("out").innerHTML="";let d;
+ try{const r=await fetch(URL_+"/rest/v1/rpc/admin_report_staff",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_from:$("f").value||null,p_to:$("t").value||null})});d=await r.json()}catch(e){$("amsg").textContent="Connection problem. Check your internet.";return}
+ if(!d.ok){if((d.error||d.message||"").toLowerCase().includes("log in"))return nologin();$("amsg").textContent=d.error||d.message;return}
+ $("amsg").textContent="";
+ $("out").innerHTML=d.rows.length?d.rows.map(x=>'<div class="card"><b>'+esc(x.name)+'</b> <span class="sub">'+esc(x.code||"")+' &middot; '+esc(x.currency||"")+' &middot; '+x.invoices+' invoice'+(x.invoices==1?"":"s")+'</span><div class="big">'+m(x.total)+'</div><div class="grid"><div>'+m(x.paid)+'<span>Paid</span></div><div>'+m(x.balance)+'<span>Unpaid</span></div><div>'+m(x.invoices?x.total/x.invoices:0)+'<span>Average</span></div></div></div>').join(""):'<div class="card sub">No sales in this period.</div>'}
+$("go").onclick=run;
+$("bt").onclick=()=>{$("f").value=$("t").value=iso(new Date());run()};
+$("bm").onclick=()=>{const n=new Date();$("f").value=iso(new Date(n.getFullYear(),n.getMonth(),1));$("t").value=iso(n);run()};
+$("ba").onclick=()=>{$("f").value=$("t").value="";run()};
+if(token){$("app").classList.remove("hide");run()}else nologin();
+</script></body></html>
