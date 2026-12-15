@@ -2,7 +2,7 @@
   var API = 'https://lufuzurdhhqwaeoxdaks.supabase.co/rest/v1/';
   var KEY = 'sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d';
   var WA = 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.300-.2.300-.9.900-.9 2.100s.9 2.500 1 2.700 1.800 2.700 4.300 3.800c1.600.7 2.200.7 3 .6.5-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.2-.2-.5-.3z';
-  var S = {}, bikes = [];
+  var S = {}, bikes = [], camps = [];
   function g(p) { return fetch(API + p, { headers: { apikey: KEY } }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function digits(s) { return String(s || '').replace(/\D/g, ''); }
@@ -10,8 +10,10 @@
 
   Promise.all([
     g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp)'),
-    g('sale_bikes?select=*,bike_locations(*)&order=pinned.desc,sort_order.asc,id.desc')
+    g('sale_bikes?select=*,bike_locations(*)&order=pinned.desc,sort_order.asc,id.desc'),
+    g('bike_campaigns?select=*&order=id.desc').catch(function () { return []; })
   ]).then(function (r) {
+    camps = (r[2] || []).filter(function (c) { var t = new Date().toISOString().slice(0, 10); return (!c.start_date || c.start_date <= t) && (!c.end_date || c.end_date >= t); });
     r[0].forEach(function (s) { S[s.key] = s.value; });
     bikes = r[1] || [];
     if (S.bikes_on !== 'true' || !bikes.length) return;
@@ -42,6 +44,19 @@
       wa + '<button type="button" class="bks" data-share="' + b.id + '">Share this bike</button></div></article>';
   }
 
+  function campHtml() {
+    if (!camps.length) return '';
+    var num = digits(S.bike_whatsapp);
+    return '<div class="bkcamp">' + camps.map(function (c) {
+      var b = bikes.filter(function (x) { return x.id === c.bike_id; })[0];
+      var msg = 'Hello, I saw your bike campaign: ' + c.title + (b ? ' (' + b.name + ')' : '');
+      var wa = (num || (b && digits(b.whatsapp))) ? '<a class="bkcw" href="https://wa.me/' + (b && digits(b.whatsapp) ? digits(b.whatsapp) : num) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">See your discount on WhatsApp</a>' : '';
+      return '<article>' + (c.image_url ? '<img src="' + esc(c.image_url) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
+        '<div><span class="bktag' + (c.tag === 'COMING SOON' ? ' soon' : '') + '">' + (c.tag === 'COMING SOON' ? 'Coming soon' : 'New') + '</span><h3>' + esc(c.title) + '</h3>' +
+        (c.end_date ? '<small>Until ' + esc(c.end_date) + '</small>' : '') + wa + '</div></article>';
+    }).join('') + '</div>';
+  }
+
   function build() {
     var st = document.createElement('style');
     st.textContent =
@@ -51,6 +66,7 @@
       '#bikeWin .bkh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}' +
       '#bikeWin .bkh h2{font-size:28px}' +
       '#bikeWin .bkback{background:var(--red,#d11f26);color:var(--onmain,#fff);border:0;border-radius:var(--rad,6px);padding:10px 14px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}' +
+      '.bkcamp{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}.bkcamp article{flex:0 0 240px;background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-radius:var(--rad,6px);overflow:hidden}.bkcamp img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.bkcamp div{padding:10px;display:flex;flex-direction:column;gap:4px}.bkcamp h3{font-size:20px}.bkcamp small{color:var(--muted,#6b5a55)}.bktag{align-self:flex-start;background:var(--red,#d11f26);color:#fff;font-size:12px;font-weight:600;padding:1px 8px;border-radius:3px}.bktag.soon{background:var(--yellow,#f7b500);color:var(--onacc,#a9151b)}.bkcw{align-self:flex-start;background:var(--wa,#1f9d55);color:#fff;text-decoration:none;font-weight:600;border-radius:var(--pill,20px);padding:5px 12px;font-size:14px}' +
       '.bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}' +
       '.bk{background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-top:4px solid var(--red,#d11f26);border-radius:var(--rad,6px);overflow:hidden}' +
       '.bkg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#e6e8e3;aspect-ratio:4/3}' +
@@ -75,7 +91,7 @@
     var main = document.querySelector('main');
     var win = document.createElement('section');
     win.id = 'bikeWin'; win.hidden = true;
-    win.innerHTML = '<div class="bkh"><h2>New brand-bike</h2><button type="button" class="bkback" id="bikeBack">Back to spare parts</button></div><div class="bkgrid">' + bikes.map(card).join('') + '</div>';
+    win.innerHTML = '<div class="bkh"><h2>New brand-bike</h2><button type="button" class="bkback" id="bikeBack">Back to spare parts</button></div>' + campHtml() + '<div class="bkgrid">' + bikes.map(card).join('') + '</div>';
     main.insertBefore(win, main.firstChild);
 
     var btn = document.createElement('button');
