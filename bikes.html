@@ -40,6 +40,7 @@ input:disabled,textarea:disabled{opacity:.55}
 .ph5 div{position:relative}
 .ph5 img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .ph5 button{position:absolute;top:-6px;right:-6px;padding:0 7px;border-radius:50%;background:var(--red);color:#fff;border-color:var(--red)}
+.chip{display:inline-flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:20px;padding:3px 6px 3px 12px;margin:3px 3px 0 0;font-weight:600;font-size:14px}.chip button{padding:0 8px;border-radius:50%}
 .loc{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
 .loc span{flex:1;min-width:0;word-break:break-word}
 .loc button{padding:5px 9px;font-size:14px}
@@ -117,7 +118,9 @@ input:disabled,textarea:disabled{opacity:.55}
       <div id="campList"></div>
       <h2 id="cft" style="font-size:20px;margin-top:14px">Add a campaign</h2>
       <label for="ctitle">Title</label><input id="ctitle" type="text">
-      <label for="ctag">Tag</label><select id="ctag"><option>NEW</option><option>COMING SOON</option></select>
+      <label for="ctag">Tag</label><select id="ctag"></select>
+      <div id="tagMgr" class="hide"><p class="sub" style="margin:8px 0 4px">Campaign types (only you can change this list)</p><div id="tagChips"></div>
+      <div class="row" style="margin-top:8px"><input id="newtag" type="text" placeholder="New type, e.g. FLASH SALE"><button id="addtag">Add type</button></div><p class="msg" id="tmsg"></p></div>
       <label for="cbike">Bike (optional)</label><select id="cbike"></select>
       <label for="cfile">Image</label><input id="cfile" type="file" accept="image/*">
       <p class="sub" id="cup">Choose a photo. It is uploaded when you choose it.</p>
@@ -334,11 +337,42 @@ $("agadd").onclick=async()=>{
   if(!d.ok){if(isOut(d))return expired();return agmsg(d.error,false)}
   $("agname").value="";agmsg("Agent added. Access number: "+d.code,true);load();
 };
-let cEd=null;
+let cEd=null,tagsLoaded=false;
+const DEF_TAGS=["NEW","COMING SOON","PRICE REDUCTION","OLD STOCK AUCTION","COMMISSION OFFER","SPECIAL OFFER"];
+let TAGS=DEF_TAGS.slice();
+function fillTags(keep){
+  const cur=keep||$("ctag").value;
+  const list=(!cur||TAGS.includes(cur))?TAGS:TAGS.concat([cur]);
+  $("ctag").innerHTML=list.map(t=>"<option>"+esc(t)+"</option>").join("");
+  $("ctag").value=cur||TAGS[0];
+  $("tagChips").innerHTML=TAGS.map((t,i)=>'<span class="chip">'+esc(t)+' <button data-tr="'+i+'" aria-label="Remove type">x</button></span>').join("");
+}
+async function loadTags(){
+  try{const r=await fetch(URL_+"/rest/v1/settings?select=value&key=eq.bike_campaign_tags",{headers:{apikey:KEY}});const a=await r.json();
+   if(a&&a[0]&&a[0].value){const t=a[0].value.split("|").map(s=>s.trim()).filter(Boolean);if(t.length)TAGS=t}}catch(e){}
+  fillTags();
+}
+async function saveTags(){
+  const d=await rpc("admin_save_setting",{p_token:token,p_key:"bike_campaign_tags",p_value:TAGS.join("|")});
+  if(!d.ok){if(isOut(d))return expired();$("tmsg").className="msg err";$("tmsg").textContent=d.error;return}
+  $("tmsg").className="msg ok";$("tmsg").textContent="Campaign types saved.";fillTags();
+}
+$("addtag").onclick=()=>{
+  const t=$("newtag").value.trim().toUpperCase().replace(/\|/g," ");
+  if(!t)return;if(TAGS.includes(t)){$("tmsg").className="msg err";$("tmsg").textContent="That type already exists.";return}
+  TAGS.push(t);$("newtag").value="";saveTags();
+};
+$("tagChips").onclick=e=>{
+  const i=e.target.dataset.tr;if(i===undefined)return;
+  if(TAGS.length<=1){$("tmsg").className="msg err";$("tmsg").textContent="Keep at least one type.";return}
+  TAGS.splice(+i,1);saveTags();
+};
 function renderCamps(){
   $("addc").classList.toggle("hide",!can("campaign"));
   $("campCard").classList.toggle("hide",!can("campaign"));
   if(!can("campaign"))return;
+  $("tagMgr").classList.toggle("hide",!D.admin);
+  if(!tagsLoaded){tagsLoaded=true;loadTags()}else fillTags();
   const cur=$("cbike").value;
   $("cbike").innerHTML='<option value="">No special bike</option>'+D.bikes.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");
   $("cbike").value=cur;
@@ -347,7 +381,7 @@ function renderCamps(){
 }
 function cmsg(t,ok){$("cmsg").className="msg "+(ok?"ok":"err");$("cmsg").textContent=t}
 function cprev(u){const i=$("cprev");if(u){i.src=u;i.classList.remove("hide")}else{i.removeAttribute("src");i.classList.add("hide")}}
-function cClear(){cEd=null;$("cft").textContent="Add a campaign";["ctitle","cimg","cstart","cend"].forEach(i=>$(i).value="");$("ctag").value="NEW";$("cbike").value="";$("cact").checked=true;cprev("");$("cmsg").textContent=""}
+function cClear(){cEd=null;$("cft").textContent="Add a campaign";["ctitle","cimg","cstart","cend"].forEach(i=>$(i).value="");$("ctag").value=TAGS[0];$("cbike").value="";$("cact").checked=true;cprev("");$("cmsg").textContent=""}
 $("ccancel").onclick=cClear;
 $("addc").onclick=()=>{cClear();$("campCard").scrollIntoView({behavior:"smooth"})};
 $("cimg").addEventListener("input",()=>cprev($("cimg").value.trim()));
@@ -362,7 +396,7 @@ $("cfile").onchange=async()=>{
 };
 $("campList").onclick=async e=>{
   const t=e.target;
-  if(t.dataset.cedit){const c=D.campaigns.find(x=>x.id==t.dataset.cedit);cEd=c;$("cft").textContent="Edit campaign";$("ctitle").value=c.title||"";$("ctag").value=c.tag||"NEW";$("cbike").value=c.bike_id||"";$("cimg").value=c.image_url||"";cprev(c.image_url||"");$("cstart").value=c.start_date||"";$("cend").value=c.end_date||"";$("cact").checked=c.active;$("ctitle").scrollIntoView({behavior:"smooth"})}
+  if(t.dataset.cedit){const c=D.campaigns.find(x=>x.id==t.dataset.cedit);cEd=c;$("cft").textContent="Edit campaign";$("ctitle").value=c.title||"";fillTags(c.tag||TAGS[0]);$("cbike").value=c.bike_id||"";$("cimg").value=c.image_url||"";cprev(c.image_url||"");$("cstart").value=c.start_date||"";$("cend").value=c.end_date||"";$("cact").checked=c.active;$("ctitle").scrollIntoView({behavior:"smooth"})}
   if(t.dataset.cdel){if(!confirm("Delete this campaign?"))return;const d=await rpc("bike_campaign_delete",{p_token:token,p_id:+t.dataset.cdel});if(!d.ok){if(isOut(d))return expired();return cmsg(d.error,false)}cClear();cmsg("Campaign deleted.",true);load()}
 };
 $("csave").onclick=async()=>{
