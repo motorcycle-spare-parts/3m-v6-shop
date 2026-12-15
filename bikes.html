@@ -21,7 +21,7 @@ header a.btn,header button{border-color:#fff;background:transparent;color:#fff;p
 main{max-width:720px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
 label{display:block;font-weight:600;margin:12px 0 4px}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input[type=text],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
 input:focus,button:focus-visible,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
 input:disabled,textarea:disabled{opacity:.55}
 .msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
@@ -81,7 +81,7 @@ input:disabled,textarea:disabled{opacity:.55}
       <p class="msg" id="smsg"></p>
     </div>
 
-    <div class="bar"><span class="msg" id="amsg"></span><button class="gold hide" id="add">Add bike</button></div>
+    <div class="bar"><span class="msg" id="amsg"></span><button class="hide" id="addc">Bike campaign</button><button class="gold hide" id="add">Add bike</button></div>
 
     <div id="formCard" class="card hide">
       <h2 id="ftitle">Add bike</h2>
@@ -111,6 +111,24 @@ input:disabled,textarea:disabled{opacity:.55}
 
     <div id="list"></div>
 
+    <div id="campCard" class="card hide">
+      <h2 id="campH">Bike campaigns</h2>
+      <p class="sub">Advertise new or coming-soon bikes. They show at the top of the New brand-bike window between the dates you choose.</p>
+      <div id="campList"></div>
+      <h2 id="cft" style="font-size:20px;margin-top:14px">Add a campaign</h2>
+      <label for="ctitle">Title</label><input id="ctitle" type="text">
+      <label for="ctag">Tag</label><select id="ctag"><option>NEW</option><option>COMING SOON</option></select>
+      <label for="cbike">Bike (optional)</label><select id="cbike"></select>
+      <label for="cfile">Image</label><input id="cfile" type="file" accept="image/*">
+      <p class="sub" id="cup">Choose a photo. It is uploaded when you choose it.</p>
+      <img id="cprev" alt="" class="hide" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">
+      <label for="cimg">Or paste an image link</label><input id="cimg" type="text">
+      <div class="row"><div><label for="cstart">Start date</label><input id="cstart" type="date"></div><div><label for="cend">End date</label><input id="cend" type="date"></div></div>
+      <label class="ck"><input type="checkbox" id="cact" checked> Show on the shop</label>
+      <div class="acts"><button class="gold" id="csave">Save campaign</button><button id="ccancel">Clear</button></div>
+      <p class="msg" id="cmsg"></p>
+    </div>
+
     <div id="agentsCard" class="card hide">
       <h2 id="agents">Bike agents</h2>
       <p class="sub">Give a sales agent a bike-only access number. Choose what each one may change. Only you can switch the bike window on or off.</p>
@@ -126,7 +144,7 @@ input:disabled,textarea:disabled{opacity:.55}
 <script>
 const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
 const $=id=>document.getElementById(id);
-const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"]];
+const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"],["campaign","Make bike campaigns"]];
 let token="",D=null,openId=null,delId=null,editId=null,photos=[],bikesOn="false";
 try{token=sessionStorage.getItem("tok")||sessionStorage.getItem("btok")||""}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,7 +189,7 @@ async function load(){
   $("adminCard").classList.toggle("hide",!D.admin);
   $("agentsCard").classList.toggle("hide",!D.admin);
   if(D.admin)loadSettings();
-  renderList();renderAgents();
+  renderList();renderAgents();renderCamps();
   if(editId!=null)renderLocs();
 }
 async function loadSettings(){
@@ -316,8 +334,46 @@ $("agadd").onclick=async()=>{
   if(!d.ok){if(isOut(d))return expired();return agmsg(d.error,false)}
   $("agname").value="";agmsg("Agent added. Access number: "+d.code,true);load();
 };
+let cEd=null;
+function renderCamps(){
+  $("addc").classList.toggle("hide",!can("campaign"));
+  $("campCard").classList.toggle("hide",!can("campaign"));
+  if(!can("campaign"))return;
+  const cur=$("cbike").value;
+  $("cbike").innerHTML='<option value="">No special bike</option>'+D.bikes.map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join("");
+  $("cbike").value=cur;
+  const cs=D.campaigns||[];
+  $("campList").innerHTML=cs.length?cs.map(c=>{const bk=D.bikes.find(b=>b.id===c.bike_id);return '<div class="loc" data-cid="'+c.id+'"><span><b>'+esc(c.tag)+": "+esc(c.title)+"</b>"+(bk?"<br>"+esc(bk.name):"")+'<br><span class="sub">'+esc((c.start_date||"")+(c.end_date?" to "+c.end_date:""))+(c.active?"":" Hidden")+'</span></span><button data-cedit="'+c.id+'">Edit</button><button data-cdel="'+c.id+'">Delete</button></div>'}).join(""):'<p class="sub">No campaigns yet.</p>';
+}
+function cmsg(t,ok){$("cmsg").className="msg "+(ok?"ok":"err");$("cmsg").textContent=t}
+function cprev(u){const i=$("cprev");if(u){i.src=u;i.classList.remove("hide")}else{i.removeAttribute("src");i.classList.add("hide")}}
+function cClear(){cEd=null;$("cft").textContent="Add a campaign";["ctitle","cimg","cstart","cend"].forEach(i=>$(i).value="");$("ctag").value="NEW";$("cbike").value="";$("cact").checked=true;cprev("");$("cmsg").textContent=""}
+$("ccancel").onclick=cClear;
+$("addc").onclick=()=>{cClear();$("campCard").scrollIntoView({behavior:"smooth"})};
+$("cimg").addEventListener("input",()=>cprev($("cimg").value.trim()));
+$("cfile").onchange=async()=>{
+  const f=$("cfile").files[0];if(!f)return;const note=$("cup");$("csave").disabled=true;note.className="sub";note.textContent="Uploading photo...";
+  try{
+    const blob=await shrink(f),name="bikecamp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+    const r=await fetch(URL_+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+    if(!r.ok)throw 0;const u=URL_+"/storage/v1/object/public/product-images/"+name;$("cimg").value=u;cprev(u);note.className="sub ok";note.textContent="Uploaded. Now tap Save campaign.";
+  }catch(e){note.className="sub err";note.textContent="Photo upload failed. Check your internet, or paste an image link."}
+  $("csave").disabled=false;$("cfile").value="";
+};
+$("campList").onclick=async e=>{
+  const t=e.target;
+  if(t.dataset.cedit){const c=D.campaigns.find(x=>x.id==t.dataset.cedit);cEd=c;$("cft").textContent="Edit campaign";$("ctitle").value=c.title||"";$("ctag").value=c.tag||"NEW";$("cbike").value=c.bike_id||"";$("cimg").value=c.image_url||"";cprev(c.image_url||"");$("cstart").value=c.start_date||"";$("cend").value=c.end_date||"";$("cact").checked=c.active;$("ctitle").scrollIntoView({behavior:"smooth"})}
+  if(t.dataset.cdel){if(!confirm("Delete this campaign?"))return;const d=await rpc("bike_campaign_delete",{p_token:token,p_id:+t.dataset.cdel});if(!d.ok){if(isOut(d))return expired();return cmsg(d.error,false)}cClear();cmsg("Campaign deleted.",true);load()}
+};
+$("csave").onclick=async()=>{
+  const title=$("ctitle").value.trim();if(!title)return cmsg("Enter the title.",false);
+  cmsg("Saving...",true);
+  const d=await rpc("bike_campaign_save",{p_token:token,p_id:cEd?cEd.id:null,p_title:title,p_tag:$("ctag").value,p_image_url:$("cimg").value.trim()||null,p_start:$("cstart").value||null,p_end:$("cend").value||null,p_bike_id:$("cbike").value?+$("cbike").value:null,p_active:$("cact").checked});
+  if(!d.ok){if(isOut(d))return expired();return cmsg(d.error||"Could not save.",false)}
+  cClear();cmsg("Campaign saved.",true);load();
+};
 if(token){show(true);load()}else show(false);
-if(location.hash==="#agents")setTimeout(()=>{const a=$("agentsCard");if(a&&!a.classList.contains("hide"))a.scrollIntoView()},1200);
+if(location.hash==="#agents"||location.hash==="#campaign")setTimeout(()=>{const a=$(location.hash==="#agents"?"agentsCard":"campCard");if(a&&!a.classList.contains("hide"))a.scrollIntoView()},1200);
 </script>
 </body>
 </html>
