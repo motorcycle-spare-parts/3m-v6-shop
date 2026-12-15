@@ -85,7 +85,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 
     <div class="card">
       <h2>Agent numbers</h2>
-      <p class="sub">Type your own access number for each agent: 6 to 12 letters or digits, for example AJ100001. Letters are saved as capitals. Not used by another agent.</p>
+      <p class="sub">Each agent has an ID, for example BW0001 (6 to 12 letters or digits, saved as capitals, not shared with another agent), and a password. Set a starting password for the agent. The agent can change it later from the bike login.</p>
       <div id="agl"></div>
       <p class="msg" id="agm"></p>
     </div>
@@ -139,9 +139,16 @@ async function agents(){
   const d=await rpc("bike_list",{p_token:token});
   if(!d.ok)return fail("agm",d);
   const a=d.agents||[];
-  $("agl").innerHTML=a.length?a.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><br><span class="sub">Now: '+esc(x.code)+'</span><input type="text" autocapitalize="characters" maxlength="12" data-c="'+x.id+'" placeholder="New number"><div class="acts"><button data-s="'+x.id+'">Save number</button></div></div>').join(""):'<p class="sub">No agents yet. Add one on the Bikes page.</p>';
+  $("agl").innerHTML=a.length?a.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><br><span class="sub">Now: '+esc(x.code)+'</span><input type="text" autocapitalize="characters" maxlength="12" data-c="'+x.id+'" placeholder="New ID, for example BW0001"><div class="acts"><button data-s="'+x.id+'">Save ID</button></div><input type="text" maxlength="6" data-pw="'+x.id+'" placeholder="Starting password, 4 to 6 characters"><div class="acts"><button data-p="'+x.id+'">Save password</button></div></div>').join(""):'<p class="sub">No agents yet. Add one on the Bikes page.</p>';
 }
 $("agl").onclick=async e=>{
+  const pid=e.target.dataset.p;
+  if(pid){
+    const pw=$("agl").querySelector('[data-pw="'+pid+'"]').value.trim();
+    const r=await rpc("bike_agent_set_pass",{p_token:token,p_id:+pid,p_pass:pw});
+    if(!r.ok)return fail("agm",r);
+    $('agl').querySelector('[data-pw="'+pid+'"]').value="";say("agm","Password saved. Give the agent the ID and this password. The agent can change it.",true);return;
+  }
   const id=e.target.dataset.s;if(!id)return;
   const inp=$("agl").querySelector('[data-c="'+id+'"]');
   const d=await rpc("bike_agent_set_code",{p_token:token,p_id:+id,p_code:inp.value.trim()});
