@@ -9,7 +9,7 @@
   function $(id) { return document.getElementById(id); }
 
   Promise.all([
-    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp)'),
+    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards)'),
     g('sale_bikes?select=*,bike_locations(*)&order=pinned.desc,sort_order.asc,id.desc'),
     g('bike_campaigns?select=*&order=id.desc').catch(function () { return []; })
   ]).then(function (r) {
@@ -32,7 +32,7 @@
     }).join('');
     var num = digits(b.whatsapp || S.bike_whatsapp);
     var msg = 'Hello, I want to see my discount on this bike: ' + b.name + (price(b) ? ' (' + price(b) + ')' : '');
-    var wa = num ? '<a class="bkw" data-id="' + b.id + '" href="https://wa.me/' + num + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener"><b class="bkshine">See your discount</b><span class="bkfing" aria-hidden="true">\uD83D\uDC49</span><span class="bkwal"><svg viewBox="0 0 24 24" aria-label="WhatsApp"><path d="' + WA + '"/></svg></span></a>' : '';
+    var wa = num ? '<a class="bkw" data-id="' + b.id + '" href="https://wa.me/' + num + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener"><b class="bkshine">' + esc(S.bike_discount_text || 'See your discount') + '</b><span class="bkfing" aria-hidden="true">\uD83D\uDC49</span><span class="bkwal"><svg viewBox="0 0 24 24" aria-label="WhatsApp"><path d="' + WA + '"/></svg></span></a>' : '';
     return '<article class="bk" id="bike-' + b.id + '">' +
       '<div class="bkg">' + (ph || '<div class="bkno">' + esc(b.name) + '</div>') + '</div>' +
       (b.photos && b.photos.length > 1 ? '<div class="bkhint">Swipe for more photos \u203A</div>' : '') +
@@ -68,7 +68,7 @@
       '#bikeWin .bkback{background:var(--red,#d11f26);color:var(--onmain,#fff);border:0;border-radius:var(--rad,6px);padding:10px 14px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}' +
       '.bkcamp{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}.bkcamp article{flex:0 0 240px;background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-radius:var(--rad,6px);overflow:hidden}.bkcamp img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.bkcamp div{padding:10px;display:flex;flex-direction:column;gap:4px}.bkcamp h3{font-size:20px}.bkcamp small{color:var(--muted,#6b5a55)}.bktag{align-self:flex-start;background:var(--red,#d11f26);color:#fff;font-size:12px;font-weight:600;padding:1px 8px;border-radius:3px}.bktag.soon{background:var(--yellow,#f7b500);color:var(--onacc,#a9151b)}.bkcw{align-self:flex-start;background:var(--wa,#1f9d55);color:#fff;text-decoration:none;font-weight:600;border-radius:var(--pill,20px);padding:5px 12px;font-size:14px}' +
       '.bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}' +
-      '.bk{background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-top:4px solid var(--red,#d11f26);border-radius:var(--rad,6px);overflow:hidden}' +
+      '.bk{color:#2a1a17;box-shadow:var(--bkshadow,none);background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-top:4px solid var(--red,#d11f26);border-radius:var(--rad,6px);overflow:hidden}' +
       '.bkg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#e6e8e3;aspect-ratio:4/3}' +
       '.bkg img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}' +
       '.bkno{flex:0 0 100%;display:flex;align-items:center;justify-content:center;font-size:24px;padding:8px;text-align:center}' +
@@ -91,11 +91,11 @@
     var main = document.querySelector('main');
     var win = document.createElement('section');
     win.id = 'bikeWin'; win.hidden = true;
-    win.innerHTML = '<div class="bkh"><h2>New brand-bike</h2><button type="button" class="bkback" id="bikeBack">Back to spare parts</button></div>' + campHtml() + '<div class="bkgrid">' + bikes.map(card).join('') + '</div>';
+    win.innerHTML = '<div class="bkh"><h2>' + esc(S.bike_title || 'New brand-bike') + '</h2><button type="button" class="bkback" id="bikeBack">' + esc(S.bike_back_text || 'Back to spare parts') + '</button></div>' + campHtml() + '<div class="bkgrid">' + bikes.map(card).join('') + '</div>';
     main.insertBefore(win, main.firstChild);
 
     var btn = document.createElement('button');
-    btn.id = 'bikeBtn'; btn.type = 'button'; btn.textContent = 'New brand-bike';
+    btn.id = 'bikeBtn'; btn.type = 'button'; btn.textContent = S.bike_btn_text || 'New brand-bike';
     document.body.appendChild(btn);
 
     function open(id) {
@@ -108,6 +108,17 @@
       try { history.replaceState(null, '', location.pathname); } catch (e) {}
       window.scrollTo(0, 0);
     }
+    (function () {
+      var hex = /^#[0-9a-f]{6}$/i, els = [win, btn];
+      function sv(k, v) { els.forEach(function (el) { el.style.setProperty(k, v); }); }
+      function light(h) { var n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .45; }
+      if (hex.test(S.bike_color_main || '')) { sv('--red', S.bike_color_main); sv('--redd', S.bike_color_main); sv('--onmain', light(S.bike_color_main) ? '#1a1a1a' : '#fff'); }
+      if (hex.test(S.bike_color_accent || '')) { sv('--yellow', S.bike_color_accent); sv('--onacc', light(S.bike_color_accent) ? '#1a1a1a' : '#fff'); }
+      if (hex.test(S.bike_color_bg || '')) { win.style.background = S.bike_color_bg; win.style.padding = '18px 12px'; win.style.borderRadius = '8px'; win.style.color = light(S.bike_color_bg) ? '#2a1a17' : '#fff'; }
+      var rad = { square: ['0px', '0px'], soft: ['6px', '20px'], round: ['16px', '28px'] }[S.bike_corners];
+      if (rad) { sv('--rad', rad[0]); sv('--pill', rad[1]); }
+      if (S.bike_cards === 'shadow') sv('--bkshadow', '0 3px 10px rgba(0,0,0,.14)');
+    })();
     btn.onclick = function () { open(); };
     $('bikeBack').onclick = close;
 
