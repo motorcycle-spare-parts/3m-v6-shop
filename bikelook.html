@@ -85,7 +85,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 
     <div class="card">
       <h2>Agent numbers</h2>
-      <p class="sub">Type your own access number for each agent: 6 to 12 digits, not used by another agent.</p>
+      <p class="sub">Type your own access number for each agent: 6 to 12 letters or digits, for example AJ100001. Letters are saved as capitals. Not used by another agent.</p>
       <div id="agl"></div>
       <p class="msg" id="agm"></p>
     </div>
@@ -139,7 +139,7 @@ async function agents(){
   const d=await rpc("bike_list",{p_token:token});
   if(!d.ok)return fail("agm",d);
   const a=d.agents||[];
-  $("agl").innerHTML=a.length?a.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><br><span class="sub">Now: '+esc(x.code)+'</span><input type="text" inputmode="numeric" maxlength="12" data-c="'+x.id+'" placeholder="New number"><div class="acts"><button data-s="'+x.id+'">Save number</button></div></div>').join(""):'<p class="sub">No agents yet. Add one on the Bikes page.</p>';
+  $("agl").innerHTML=a.length?a.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><br><span class="sub">Now: '+esc(x.code)+'</span><input type="text" autocapitalize="characters" maxlength="12" data-c="'+x.id+'" placeholder="New number"><div class="acts"><button data-s="'+x.id+'">Save number</button></div></div>').join(""):'<p class="sub">No agents yet. Add one on the Bikes page.</p>';
 }
 $("agl").onclick=async e=>{
   const id=e.target.dataset.s;if(!id)return;
