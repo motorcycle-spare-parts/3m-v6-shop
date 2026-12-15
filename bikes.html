@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bikes</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+header a.btn,header button{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible,textarea:focus{outline:3px solid var(--gold);outline-offset:1px}
+input:disabled,textarea:disabled{opacity:.55}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}
+.item{display:flex;gap:12px;align-items:center;cursor:pointer}
+.item img,.ph{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none}
+.item .t{flex:1;min-width:0}.item b{display:block}
+.sub{color:var(--mute);font-size:14px}
+.off{opacity:.55}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.acts button{flex:1;padding:8px}
+.bar{display:flex;gap:10px;margin-bottom:12px;align-items:center}.bar span{flex:1}
+.hide{display:none}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.ck{display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0}
+.ck input{width:auto}
+.ph5{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ph5 div{position:relative}
+.ph5 img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ph5 button{position:absolute;top:-6px;right:-6px;padding:0 7px;border-radius:50%;background:var(--red);color:#fff;border-color:var(--red)}
+.loc{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.loc span{flex:1;min-width:0;word-break:break-word}
+.loc button{padding:5px 9px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bikes</h1>
+  <a class="btn hide" id="dash" href="dashboard.html#bikes">Dashboard</a>
+  <a class="btn hide" id="pub" href="index.html">Public shop</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Log in</h2>
+    <div id="m1">
+      <label for="sid">Staff ID (admin)</label>
+      <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+      <label for="pin">6-digit code</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    </div>
+    <div id="m2" class="hide">
+      <label for="acode">Bike access number</label>
+      <input id="acode" type="text" inputmode="numeric" autocomplete="off">
+    </div>
+    <p><button class="gold" id="go">Log in</button> <button id="swap">Bike agent? Use access number</button></p>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <p class="sub" id="who"></p>
+    <div id="adminCard" class="card hide">
+      <h2>Bike window</h2>
+      <p class="sub">When it is ON, the "New brand-bike" window shows on the public shop. When it is OFF, it disappears.</p>
+      <div class="acts"><button id="tog" class="gold">...</button></div>
+      <label for="swa">Bike WhatsApp number (also used for calls)</label>
+      <input id="swa" type="text" inputmode="tel" placeholder="+231 77 000 0000">
+      <div class="acts"><button id="swasave">Save bike number</button></div>
+      <p class="msg" id="smsg"></p>
+    </div>
+
+    <div class="bar"><span class="msg" id="amsg"></span><button class="gold hide" id="add">Add bike</button></div>
+
+    <div id="formCard" class="card hide">
+      <h2 id="ftitle">Add bike</h2>
+      <label for="fname">Bike name</label><input id="fname" type="text">
+      <label for="fbrand">Brand</label><input id="fbrand" type="text">
+      <label for="fdesc">Short description (one line)</label><input id="fdesc" type="text">
+      <label for="fprice">Official price (USD)</label><input id="fprice" type="number" min="0" step="0.01" inputmode="decimal">
+      <label for="fwa">WhatsApp number for this bike (empty = use the bike number above)</label><input id="fwa" type="text" inputmode="tel">
+      <label>Photos (up to 5)</label>
+      <div class="ph5" id="phs"></div>
+      <input id="ffile" type="file" accept="image/*" multiple style="margin-top:8px">
+      <p class="sub" id="fup">Photos upload when you choose them. Then tap Save bike.</p>
+      <div class="row"><div><label for="fsort">Order (small number first)</label><input id="fsort" type="number" step="1"></div></div>
+      <label class="ck"><input type="checkbox" id="fpin"> Pin to the top</label>
+      <label class="ck"><input type="checkbox" id="fact" checked> Show on the shop</label>
+      <div class="acts"><button class="gold" id="save">Save bike</button><button id="cancel">Close</button></div>
+      <p class="msg" id="fmsg"></p>
+      <div id="locBox" class="hide">
+        <h2 style="margin-top:14px">Stock locations (optional)</h2>
+        <div id="locs"></div>
+        <label for="lname">Location name</label><input id="lname" type="text">
+        <label for="lmap">Map link</label><input id="lmap" type="text" placeholder="https://maps.google.com/...">
+        <div class="acts"><button id="ladd">Add location</button></div>
+        <p class="msg" id="lmsg2"></p>
+      </div>
+    </div>
+
+    <div id="list"></div>
+
+    <div id="agentsCard" class="card hide">
+      <h2 id="agents">Bike agents</h2>
+      <p class="sub">Give a sales agent a bike-only access number. Choose what each one may change. Only you can switch the bike window on or off.</p>
+      <div id="agentList"></div>
+      <h2 style="margin-top:14px;font-size:20px">Add an agent</h2>
+      <label for="agname">Agent name</label><input id="agname" type="text">
+      <div id="agperms"></div>
+      <div class="acts"><button class="gold" id="agadd">Add agent</button></div>
+      <p class="msg" id="agmsg"></p>
+    </div>
+  </section>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"]];
+let token="",D=null,openId=null,delId=null,editId=null,photos=[],bikesOn="false";
+try{token=sessionStorage.getItem("tok")||sessionStorage.getItem("btok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const can=k=>!!D&&(D.admin||!!(D.perms&&D.perms[k]));
+async function rpc(fn,args){
+  const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});
+  let d;try{d=await r.json()}catch(e){d=null}
+  if(!r.ok&&!d)return{ok:false,error:"Connection problem. Check your internet and try again."};
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"No answer from the server."};
+}
+const isOut=d=>(d.error||"").toLowerCase().includes("log in");
+function show(on){["login"].forEach(i=>$(i).classList.toggle("hide",on));$("app").classList.toggle("hide",!on);["out","pub","dash"].forEach(i=>$(i).classList.toggle("hide",!on));}
+function expired(){token="";try{sessionStorage.removeItem("tok");sessionStorage.removeItem("btok")}catch(e){}show(false);$("lmsg").textContent="Your session ended. Please log in again.";}
+let agentMode=false;
+$("swap").onclick=()=>{agentMode=!agentMode;$("m1").classList.toggle("hide",agentMode);$("m2").classList.toggle("hide",!agentMode);$("swap").textContent=agentMode?"Admin? Use staff ID":"Bike agent? Use access number";};
+$("go").onclick=async()=>{
+  $("lmsg").textContent="Logging in...";let d;
+  if(agentMode){
+    const c=$("acode").value.trim();if(!c){$("lmsg").textContent="Enter your access number.";return}
+    d=await rpc("bike_agent_login",{p_code:c});
+    if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return}
+    token=d.token;try{sessionStorage.setItem("btok",token);sessionStorage.removeItem("tok")}catch(e){}
+  }else{
+    const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+    if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return}
+    d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+    if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return}
+    token=d.token;try{sessionStorage.setItem("tok",token);sessionStorage.removeItem("btok")}catch(e){}
+  }
+  $("pin").value="";$("acode").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("out").onclick=()=>{expired();$("lmsg").textContent=""};
+
+async function load(){
+  const d=await rpc("bike_list",{p_token:token});
+  if(!d.ok){if(isOut(d))return expired();$("amsg").className="msg err";$("amsg").textContent=d.error;return}
+  D=d;
+  $("who").textContent=D.admin?"Logged in as admin":"Logged in as bike agent: "+(D.name||"");
+  $("add").classList.toggle("hide",!can("add"));
+  $("adminCard").classList.toggle("hide",!D.admin);
+  $("agentsCard").classList.toggle("hide",!D.admin);
+  if(D.admin)loadSettings();
+  renderList();renderAgents();
+  if(editId!=null)renderLocs();
+}
+async function loadSettings(){
+  try{
+    const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(bikes_on,bike_whatsapp)",{headers:{apikey:KEY}});
+    const a=await r.json();const s={};a.forEach(x=>s[x.key]=x.value);
+    bikesOn=s.bikes_on==="true"?"true":"false";
+    if(document.activeElement!==$("swa"))$("swa").value=s.bike_whatsapp||"";
+    $("tog").textContent="Bike window is "+(bikesOn==="true"?"ON - tap to switch OFF":"OFF - tap to switch ON");
+  }catch(e){}
+}
+async function setting(k,v){return rpc("admin_save_setting",{p_token:token,p_key:k,p_value:v})}
+$("tog").onclick=async()=>{
+  const nv=bikesOn==="true"?"false":"true";
+  const d=await setting("bikes_on",nv);
+  if(!d.ok){if(isOut(d))return expired();$("smsg").className="msg err";$("smsg").textContent=d.error;return}
+  $("smsg").className="msg ok";$("smsg").textContent=nv==="true"?"Bike window is now ON.":"Bike window is now OFF.";loadSettings();
+};
+$("swasave").onclick=async()=>{
+  const d=await setting("bike_whatsapp",$("swa").value.trim());
+  if(!d.ok){if(isOut(d))return expired();$("smsg").className="msg err";$("smsg").textContent=d.error;return}
+  $("smsg").className="msg ok";$("smsg").textContent="Bike number saved.";
+};
+
+function renderList(){
+  if(!D.bikes.length){$("list").innerHTML='<div class="card sub">No bikes yet.'+(can("add")?" Tap Add bike to start.":"")+'</div>';return}
+  $("list").innerHTML=D.bikes.map(b=>{
+    const img=b.photos&&b.photos[0]?'<img src="'+esc(b.photos[0])+'" alt="">':'<div class="ph"></div>';
+    const price=b.price!=null?"Official price: "+Number(b.price).toLocaleString("en-US",{maximumFractionDigits:2})+" USD":"No price";
+    let acts="";
+    if(delId===b.id)acts='<div class="acts"><button class="red" data-yes="'+b.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>';
+    else if(openId===b.id)acts='<div class="acts"><button data-edit="'+b.id+'">Edit</button>'+(can("delete")?'<button data-del="'+b.id+'">Delete</button>':"")+"</div>";
+    return '<div class="card '+(b.active?"":"off")+'"><div class="item" data-id="'+b.id+'">'+img+'<div class="t"><b>'+esc((b.brand?b.brand+" ":"")+b.name)+'</b><span class="sub">'+esc(price)+" &middot; "+(b.taps||0)+" WhatsApp taps"+(b.pinned?" &middot; Pinned":"")+(b.active?"":" &middot; Hidden")+"</span></div></div>"+acts+"</div>";
+  }).join("");
+}
+$("list").onclick=async e=>{
+  const t=e.target,it=t.closest(".item");
+  if(it&&!t.closest("button")){const id=+it.dataset.id;delId=null;openId=openId===id?null:id;renderList();return}
+  if(t.dataset.edit)openForm(D.bikes.find(b=>b.id==t.dataset.edit));
+  if(t.dataset.del){delId=+t.dataset.del;renderList()}
+  if(t.dataset.no){delId=null;renderList()}
+  if(t.dataset.yes){
+    const d=await rpc("bike_delete",{p_token:token,p_id:+t.dataset.yes});delId=null;
+    if(!d.ok){if(isOut(d))return expired();$("amsg").className="msg err";$("amsg").textContent=d.error;renderList();return}
+    $("amsg").className="msg ok";$("amsg").textContent="Bike deleted.";load();
+  }
+};
+
+function lock(){
+  const i=can("info"),n=editId==null;
+  $("fname").disabled=$("fbrand").disabled=$("fdesc").disabled=$("fsort").disabled=$("fpin").disabled=$("fact").disabled=!(i||n);
+  $("fprice").disabled=!can("price");$("fwa").disabled=!can("whatsapp");$("ffile").disabled=!can("photos");
+}
+function openForm(b){
+  editId=b?b.id:null;
+  $("ftitle").textContent=b?"Edit bike":"Add bike";
+  $("fname").value=b?.name||"";$("fbrand").value=b?.brand||"";$("fdesc").value=b?.description||"";
+  $("fprice").value=b?.price??"";$("fwa").value=b?.whatsapp||"";$("fsort").value=b?.sort_order??0;
+  $("fpin").checked=!!b?.pinned;$("fact").checked=b?b.active:true;
+  photos=(b?.photos||[]).slice();renderPhotos();
+  $("fmsg").textContent="";$("fup").className="sub";$("fup").textContent="Photos upload when you choose them. Then tap Save bike.";
+  $("locBox").classList.toggle("hide",!b);
+  lock();renderLocs();
+  $("formCard").classList.remove("hide");$("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("add").onclick=()=>openForm(null);
+$("cancel").onclick=()=>{editId=null;$("formCard").classList.add("hide")};
+function renderPhotos(){
+  $("phs").innerHTML=photos.map((u,i)=>'<div><img src="'+esc(u)+'" alt="">'+(can("photos")?'<button data-rm="'+i+'" aria-label="Remove photo">x</button>':"")+"</div>").join("");
+}
+$("phs").onclick=e=>{const i=e.target.dataset.rm;if(i!==undefined){photos.splice(+i,1);renderPhotos()}};
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.82)};img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+$("ffile").onchange=async()=>{
+  const fs=[...$("ffile").files];if(!fs.length)return;
+  const note=$("fup");$("save").disabled=true;let fail=0;
+  for(const f of fs){
+    if(photos.length>=5){note.className="sub err";note.textContent="Only 5 photos for each bike.";break}
+    note.className="sub";note.textContent="Uploading photo...";
+    try{
+      const blob=await shrink(f),name="bike-"+Date.now()+"-"+Math.random().toString(36).slice(2,7)+".jpg";
+      const r=await fetch(URL_+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+      if(!r.ok)throw 0;photos.push(URL_+"/storage/v1/object/public/product-images/"+name);renderPhotos();
+    }catch(e){fail++}
+  }
+  if(fail){note.className="sub err";note.textContent="A photo did not upload. Check your internet and try again."}
+  else if(photos.length<=5&&note.className==="sub"){note.className="sub ok";note.textContent="Uploaded. Now tap Save bike."}
+  $("save").disabled=false;$("ffile").value="";
+};
+$("save").onclick=async()=>{
+  if(!$("fname").value.trim()&&can("info")||(editId==null&&!$("fname").value.trim())){$("fmsg").className="msg err";$("fmsg").textContent="Enter the bike name.";return}
+  $("fmsg").className="msg";$("fmsg").textContent="Saving...";
+  const data={name:$("fname").value,brand:$("fbrand").value,description:$("fdesc").value,price:$("fprice").value,whatsapp:$("fwa").value,sort_order:$("fsort").value,pinned:$("fpin").checked,active:$("fact").checked,photos:photos};
+  const d=await rpc("bike_save",{p_token:token,p_id:editId,p_data:data});
+  if(!d.ok){if(isOut(d))return expired();$("fmsg").className="msg err";$("fmsg").textContent=d.error||"Could not save.";return}
+  const wasNew=editId==null;
+  $("amsg").className="msg ok";$("amsg").textContent="Bike saved.";
+  editId=d.id;await load();
+  if(wasNew&&can("locations")){openForm(D.bikes.find(b=>b.id==d.id));$("fmsg").className="msg ok";$("fmsg").textContent="Saved. You can add stock locations below."}
+  else{editId=null;$("formCard").classList.add("hide")}
+};
+
+function renderLocs(){
+  const b=D&&D.bikes.find(x=>x.id===editId);if(!b)return;
+  const ls=b.locations||[];
+  $("locs").innerHTML=ls.length?ls.map(l=>'<div class="loc"><span><b>'+esc(l.name)+"</b>"+(l.map_url?'<br><a href="'+esc(l.map_url)+'" target="_blank" rel="noopener">Map</a>':"")+(l.visible?"":" (hidden)")+"</span>"+(can("locations")?'<button data-lv="'+l.id+'">'+(l.visible?"Hide":"Show")+'</button><button data-ld="'+l.id+'">Delete</button>':"")+"</div>").join(""):'<p class="sub">No locations. A location is optional.</p>';
+}
+$("locs").onclick=async e=>{
+  const b=D.bikes.find(x=>x.id===editId);if(!b)return;let d;
+  if(e.target.dataset.lv){const l=b.locations.find(x=>x.id==e.target.dataset.lv);d=await rpc("bike_loc_save",{p_token:token,p_bike_id:b.id,p_id:l.id,p_name:l.name,p_map:l.map_url||"",p_visible:!l.visible})}
+  else if(e.target.dataset.ld){d=await rpc("bike_loc_delete",{p_token:token,p_id:+e.target.dataset.ld})}
+  else return;
+  if(!d.ok){if(isOut(d))return expired();$("lmsg2").className="msg err";$("lmsg2").textContent=d.error;return}
+  load();
+};
+$("ladd").onclick=async()=>{
+  const n=$("lname").value.trim();if(!n){$("lmsg2").className="msg err";$("lmsg2").textContent="Enter the location name.";return}
+  const d=await rpc("bike_loc_save",{p_token:token,p_bike_id:editId,p_id:null,p_name:n,p_map:$("lmap").value.trim(),p_visible:true});
+  if(!d.ok){if(isOut(d))return expired();$("lmsg2").className="msg err";$("lmsg2").textContent=d.error;return}
+  $("lname").value="";$("lmap").value="";$("lmsg2").className="msg ok";$("lmsg2").textContent="Location added.";load();
+};
+
+const permBoxes=(p,pre)=>PERMS.map(x=>'<label class="ck"><input type="checkbox" data-'+pre+'="'+x[0]+'"'+(p&&p[x[0]]?" checked":"")+"> "+x[1]+"</label>").join("");
+$("agperms").innerHTML=permBoxes({add:true,info:true,photos:true,locations:true},"np");
+function renderAgents(){
+  if(!D.admin)return;
+  $("agentList").innerHTML=D.agents.length?D.agents.map(a=>'<div class="card" data-ag="'+a.id+'"><b>'+esc(a.name)+'</b><br><span class="sub">Access number: <b>'+esc(a.code)+"</b></span>"+permBoxes(a.perms,"ap")+'<label class="ck"><input type="checkbox" data-aa="1"'+(a.active?" checked":"")+'> Allowed to log in</label><div class="acts"><button data-asave="'+a.id+'">Save</button><button data-anew="'+a.id+'">New number</button><button class="red" data-adel="'+a.id+'">Delete</button></div></div>').join(""):'<p class="sub">No agents yet.</p>';
+}
+const readPerms=(box,pre)=>{const o={};box.querySelectorAll("[data-"+pre+"]").forEach(c=>o[c.getAttribute("data-"+pre)]=c.checked);return o};
+function agmsg(t,ok){$("agmsg").className="msg "+(ok?"ok":"err");$("agmsg").textContent=t}
+$("agentList").onclick=async e=>{
+  const t=e.target,card=t.closest("[data-ag]");if(!card)return;const id=+card.dataset.ag;let d;
+  if(t.dataset.asave)d=await rpc("bike_agent_save",{p_token:token,p_id:id,p_name:null,p_perms:readPerms(card,"ap"),p_active:card.querySelector("[data-aa]").checked});
+  else if(t.dataset.anew)d=await rpc("bike_agent_reset",{p_token:token,p_id:id});
+  else if(t.dataset.adel){if(!confirm("Delete this agent?"))return;d=await rpc("bike_agent_delete",{p_token:token,p_id:id})}
+  else return;
+  if(!d.ok){if(isOut(d))return expired();agmsg(d.error,false);return}
+  agmsg("Done.",true);load();
+};
+$("agadd").onclick=async()=>{
+  const n=$("agname").value.trim();if(!n)return agmsg("Enter the agent name.",false);
+  const d=await rpc("bike_agent_save",{p_token:token,p_id:null,p_name:n,p_perms:readPerms($("agperms"),"np"),p_active:true});
+  if(!d.ok){if(isOut(d))return expired();return agmsg(d.error,false)}
+  $("agname").value="";agmsg("Agent added. Access number: "+d.code,true);load();
+};
+if(token){show(true);load()}else show(false);
+if(location.hash==="#agents")setTimeout(()=>{const a=$("agentsCard");if(a&&!a.classList.contains("hide"))a.scrollIntoView()},1200);
+</script>
+</body>
+</html>
