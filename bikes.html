@@ -41,6 +41,7 @@ input:disabled,textarea:disabled{opacity:.55}
 .ph5 img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .ph5 button{position:absolute;top:-6px;right:-6px;padding:0 7px;border-radius:50%;background:var(--red);color:#fff;border-color:var(--red)}
 .chip{display:inline-flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:20px;padding:3px 6px 3px 12px;margin:3px 3px 0 0;font-weight:600;font-size:14px}.chip button{padding:0 8px;border-radius:50%}
+input[type=color]{width:100%;height:46px;border:2px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
 .loc{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
 .loc span{flex:1;min-width:0;word-break:break-word}
 .loc button{padding:5px 9px;font-size:14px}
@@ -80,6 +81,20 @@ input:disabled,textarea:disabled{opacity:.55}
       <input id="swa" type="text" inputmode="tel" placeholder="+231 77 000 0000">
       <div class="acts"><button id="swasave">Save bike number</button></div>
       <p class="msg" id="smsg"></p>
+    </div>
+
+    <div id="styleCard" class="card hide">
+      <h2>Bike window style</h2>
+      <p class="sub">Change how only the New brand-bike window looks. The rest of the shop stays the same. Leave a box empty to keep the normal words.</p>
+      <label for="st_title">Window title</label><input id="st_title" type="text" placeholder="New brand-bike">
+      <label for="st_btn">Button on the side of the shop</label><input id="st_btn" type="text" placeholder="New brand-bike">
+      <label for="st_back">Back button words</label><input id="st_back" type="text" placeholder="Back to spare parts">
+      <label for="st_disc">Line under each bike</label><input id="st_disc" type="text" placeholder="See your discount">
+      <div class="row"><div><label for="st_main">Main color</label><input id="st_main" type="color" value="#d11f26"></div><div><label for="st_accent">Second color</label><input id="st_accent" type="color" value="#f7b500"></div><div><label for="st_bg">Background</label><input id="st_bg" type="color" value="#fffdf6"></div></div>
+      <label for="st_corners">Corners</label><select id="st_corners"><option value="">Same as shop</option><option value="square">Square</option><option value="soft">Soft</option><option value="round">Round</option></select>
+      <label for="st_cards">Bike cards</label><select id="st_cards"><option value="">Flat</option><option value="shadow">With shadow</option></select>
+      <div class="acts"><button class="gold" id="stsave">Save style</button><button id="streset">Use the shop look</button></div>
+      <p class="msg" id="stmsg"></p>
     </div>
 
     <div class="bar"><span class="msg" id="amsg"></span><button class="hide" id="addc">Bike campaign</button><button class="gold hide" id="add">Add bike</button></div>
@@ -190,6 +205,7 @@ async function load(){
   $("who").textContent=D.admin?"Logged in as admin":"Logged in as bike agent: "+(D.name||"");
   $("add").classList.toggle("hide",!can("add"));
   $("adminCard").classList.toggle("hide",!D.admin);
+  $("styleCard").classList.toggle("hide",!D.admin);
   $("agentsCard").classList.toggle("hide",!D.admin);
   if(D.admin)loadSettings();
   renderList();renderAgents();renderCamps();
@@ -197,10 +213,11 @@ async function load(){
 }
 async function loadSettings(){
   try{
-    const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(bikes_on,bike_whatsapp)",{headers:{apikey:KEY}});
+    const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards)",{headers:{apikey:KEY}});
     const a=await r.json();const s={};a.forEach(x=>s[x.key]=x.value);
     bikesOn=s.bikes_on==="true"?"true":"false";
     if(document.activeElement!==$("swa"))$("swa").value=s.bike_whatsapp||"";
+    if(!styleFilled){styleFilled=true;Object.keys(STK).forEach(k=>{const el=$(STK[k]),v=s[k]||"";if(COLORS.includes(STK[k])){if(v){el.value=v;el.dataset.t="1"}}else el.value=v})}
     $("tog").textContent="Bike window is "+(bikesOn==="true"?"ON - tap to switch OFF":"OFF - tap to switch ON");
   }catch(e){}
 }
@@ -336,6 +353,29 @@ $("agadd").onclick=async()=>{
   const d=await rpc("bike_agent_save",{p_token:token,p_id:null,p_name:n,p_perms:readPerms($("agperms"),"np"),p_active:true});
   if(!d.ok){if(isOut(d))return expired();return agmsg(d.error,false)}
   $("agname").value="";agmsg("Agent added. Access number: "+d.code,true);load();
+};
+let styleFilled=false;
+const STK={bike_title:"st_title",bike_btn_text:"st_btn",bike_back_text:"st_back",bike_discount_text:"st_disc",bike_color_main:"st_main",bike_color_accent:"st_accent",bike_color_bg:"st_bg",bike_corners:"st_corners",bike_cards:"st_cards"};
+const COLORS=["st_main","st_accent","st_bg"];
+COLORS.forEach(i=>$(i).addEventListener("input",()=>{$(i).dataset.t="1"}));
+function stmsg(t,ok){$("stmsg").className="msg "+(ok?"ok":"err");$("stmsg").textContent=t}
+$("stsave").onclick=async()=>{
+  stmsg("Saving...",true);
+  for(const k of Object.keys(STK)){
+    const el=$(STK[k]);let v=el.value.trim();
+    if(COLORS.includes(STK[k])&&!el.dataset.t)v="";
+    const d=await setting(k,v);
+    if(!d.ok){if(isOut(d))return expired();return stmsg(d.error||"Could not save.",false)}
+  }
+  stmsg("Saved. Open the public shop to see the bike window.",true);
+};
+$("streset").onclick=async()=>{
+  for(const k of Object.keys(STK)){
+    const d=await setting(k,"");
+    if(!d.ok){if(isOut(d))return expired();return stmsg(d.error||"Could not reset.",false)}
+    const el=$(STK[k]);el.value=COLORS.includes(STK[k])?({st_main:"#d11f26",st_accent:"#f7b500",st_bg:"#fffdf6"})[STK[k]]:"";delete el.dataset.t;
+  }
+  stmsg("The bike window now uses the normal shop look.",true);
 };
 let cEd=null,tagsLoaded=false;
 const DEF_TAGS=["NEW","COMING SOON","PRICE REDUCTION","OLD STOCK AUCTION","COMMISSION OFFER","SPECIAL OFFER"];
