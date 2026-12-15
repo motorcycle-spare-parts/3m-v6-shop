@@ -52,7 +52,7 @@
       var msg = 'Hello, I saw your bike campaign: ' + c.title + (b ? ' (' + b.name + ')' : '');
       var wa = (num || (b && digits(b.whatsapp))) ? '<a class="bkcw" href="https://wa.me/' + (b && digits(b.whatsapp) ? digits(b.whatsapp) : num) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">See your discount on WhatsApp</a>' : '';
       return '<article>' + (c.image_url ? '<img src="' + esc(c.image_url) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
-        '<div><span class="bktag' + (c.tag === 'COMING SOON' ? ' soon' : '') + '">' + (c.tag === 'COMING SOON' ? 'Coming soon' : 'New') + '</span><h3>' + esc(c.title) + '</h3>' +
+        '<div><span class="bktag' + (c.tag === 'COMING SOON' ? ' soon' : '') + '">' + esc(c.tag || 'NEW') + '</span><h3>' + esc(c.title) + '</h3>' +
         (c.end_date ? '<small>Until ' + esc(c.end_date) + '</small>' : '') + wa + '</div></article>';
     }).join('') + '</div>';
   }
