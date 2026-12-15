@@ -1,4 +1,6 @@
 (function () {
+  var ONLY = !!window.BIKE_ONLY;
+  if (!ONLY && /^#bike(-\d+)?$/.test(location.hash)) { location.replace('bike.html' + location.hash); return; }
   var API = 'https://lufuzurdhhqwaeoxdaks.supabase.co/rest/v1/';
   var KEY = 'sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d';
   var WA = 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.300-.2.300-.9.900-.9 2.100s.9 2.500 1 2.700 1.800 2.700 4.300 3.800c1.600.7 2.200.7 3 .6.5-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.2-.2-.5-.3z';
@@ -8,17 +10,67 @@
   function digits(s) { return String(s || '').replace(/\D/g, ''); }
   function $(id) { return document.getElementById(id); }
 
+  function login(kind) {
+    var old = $('agDlg'); if (old) old.remove();
+    var bike = kind === 'bike';
+    var d = document.createElement('div');
+    d.id = 'agDlg';
+    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    var inp = 'display:block;width:100%;margin:6px 0 10px;padding:11px;font:inherit;border:2px solid #d11f26;border-radius:8px;background:#fff;color:#2a1a17;box-sizing:border-box';
+    var btn = 'font:600 15px Barlow,system-ui,sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer;border:2px solid #d11f26;';
+    d.innerHTML = '<div style="background:#fff;color:#2a1a17;border-radius:12px;padding:18px;width:100%;max-width:340px;font:16px/1.4 Barlow,system-ui,sans-serif"><b style="font-size:20px">' + (bike ? 'Bike agent login' : 'Agent login') + '</b><div style="height:8px"></div>' +
+      (bike ? '<label>Access number<input id="agA" inputmode="numeric" autocomplete="off" style="' + inp + '"></label>' :
+        '<label>Staff ID<input id="agA" autocapitalize="characters" autocomplete="username" style="' + inp + '"></label><label>6-digit code<input id="agB" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" style="' + inp + '"></label>') +
+      '<div style="display:flex;gap:8px"><button type="button" id="agGo" style="' + btn + 'background:#d11f26;color:#fff">Log in</button><button type="button" id="agX" style="' + btn + 'background:#fff;color:#d11f26">Cancel</button></div><p id="agM" style="color:#d11f26;font-weight:600;margin:8px 0 0"></p></div>';
+    document.body.appendChild(d);
+    var a = $('agA'); a.focus();
+    $('agX').onclick = function () { d.remove(); };
+    d.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('agGo').click(); });
+    $('agGo').onclick = function () {
+      var m = $('agM'), fn, body;
+      if (bike) {
+        if (!a.value.trim()) { m.textContent = 'Enter your access number.'; return; }
+        fn = 'bike_agent_login'; body = { p_code: a.value.trim() };
+      } else {
+        if (!a.value.trim() || !$('agB').value.trim()) { m.textContent = 'Enter your staff ID and 6-digit code.'; return; }
+        fn = 'staff_login'; body = { p_staff_code: a.value.trim().toUpperCase(), p_pin: $('agB').value.trim() };
+      }
+      m.textContent = 'Logging in...';
+      fetch(API + 'rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r || !r.ok) { m.textContent = (r && r.error) || 'Login failed.'; return; }
+          try { sessionStorage.setItem(bike ? 'btok' : 'tok', r.token); sessionStorage.removeItem(bike ? 'tok' : 'btok'); } catch (e) {}
+          location.href = bike ? 'bikes.html' : 'dashboard.html';
+        }).catch(function () { m.textContent = 'Connection problem. Try again.'; });
+    };
+  }
+
+  if (!ONLY && $('foot')) {
+    var fl = document.createElement('p');
+    fl.style.cssText = 'margin:10px 0 0';
+    fl.innerHTML = '<button type="button" style="background:none;border:0;color:inherit;opacity:.8;font:14px Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer">Agent login</button>';
+    fl.firstChild.onclick = function () { login('staff'); };
+    $('foot').appendChild(fl);
+  }
+
   Promise.all([
-    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards)'),
+    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards,bike_sponsor,bike_logo_url,bike_parts_access)'),
     g('sale_bikes?select=*,bike_locations(*)&order=pinned.desc,sort_order.asc,id.desc'),
     g('bike_campaigns?select=*&order=id.desc').catch(function () { return []; })
   ]).then(function (r) {
     camps = (r[2] || []).filter(function (c) { var t = new Date().toISOString().slice(0, 10); return (!c.start_date || c.start_date <= t) && (!c.end_date || c.end_date >= t); });
     r[0].forEach(function (s) { S[s.key] = s.value; });
     bikes = r[1] || [];
-    if (S.bikes_on !== 'true' || !bikes.length) return;
+    if (S.bikes_on !== 'true' || !bikes.length) { if (ONLY) off(); return; }
     build();
-  }).catch(function () {});
+  }).catch(function () { if (ONLY) off(); });
+
+  function off() {
+    var m = document.querySelector('main');
+    m.innerHTML = '<p style="padding:30px 0;text-align:center">The bike window is not available right now.</p>' +
+      (S.bike_parts_access === 'true' ? '<p style="text-align:center"><a href="index.html" style="font-weight:600">Go to spare parts</a></p>' : '');
+  }
 
   function price(b) {
     if (b.price == null || b.price === '') return '';
@@ -60,13 +112,19 @@
   function build() {
     var st = document.createElement('style');
     st.textContent =
+      'body.bkmode>header,body.bkmode>footer,body.bkmode>#waFloat,body.bkmode>#sharePanel,body.bkmode>#bikeSplit{display:none!important}' +
       'main.bk>:not(#bikeWin){display:none!important}' +
-      '#bikeBtn{position:fixed;right:0;top:42%;z-index:19;background:var(--yellow,#f7b500);color:var(--onacc,#a9151b);border:2px solid var(--red,#d11f26);border-right:0;border-radius:14px 0 0 14px;padding:10px 12px;font:700 15px/1.1 Barlow,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25);animation:bkblink 1.8s ease-in-out infinite}' +
+      '#bikeSplit{display:grid;grid-template-columns:1fr 1fr}' +
+      '#bikeSplit button{border:0;padding:16px 8px;min-height:58px;font:700 18px/1.15 Barlow,system-ui,sans-serif;cursor:pointer}' +
+      '#bikeSplit .bsl{background:var(--red,#d11f26);color:var(--onmain,#fff);border-bottom:5px solid var(--yellow,#f7b500)}' +
+      '#bikeSplit .bsr{background:var(--yellow,#f7b500);color:var(--onacc,#a9151b);border-bottom:5px solid var(--red,#d11f26);animation:bkblink 1.8s ease-in-out infinite}' +
       '#bikeWin{padding-top:18px}#bikeWin[hidden]{display:none}' +
       '#bikeWin .bkh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}' +
       '#bikeWin .bkh h2{font-size:28px}' +
+      '.bkbrand{display:flex;gap:10px;align-items:center}.bklogo{width:56px;height:56px;border-radius:50%;object-fit:contain;background:#fff;flex:none}.bkspon{display:block;font-weight:700;color:var(--muted,#6b5a55)}' +
       '#bikeWin .bkback{background:var(--red,#d11f26);color:var(--onmain,#fff);border:0;border-radius:var(--rad,6px);padding:10px 14px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer}' +
       '.bkcamp{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px}.bkcamp article{flex:0 0 240px;background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-radius:var(--rad,6px);overflow:hidden}.bkcamp img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.bkcamp div{padding:10px;display:flex;flex-direction:column;gap:4px}.bkcamp h3{font-size:20px}.bkcamp small{color:var(--muted,#6b5a55)}.bktag{align-self:flex-start;background:var(--red,#d11f26);color:#fff;font-size:12px;font-weight:600;padding:1px 8px;border-radius:3px}.bktag.soon{background:var(--yellow,#f7b500);color:var(--onacc,#a9151b)}.bkcw{align-self:flex-start;background:var(--wa,#1f9d55);color:#fff;text-decoration:none;font-weight:600;border-radius:var(--pill,20px);padding:5px 12px;font-size:14px}' +
+      '.bkagw{text-align:center;margin:18px 0 4px}.bkag{background:none;border:0;color:var(--muted,#6b5a55);font:14px Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer}' +
       '.bkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}' +
       '.bk{color:#2a1a17;box-shadow:var(--bkshadow,none);background:var(--card,#fff);border:1px solid var(--line,#ecd9a8);border-top:4px solid var(--red,#d11f26);border-radius:var(--rad,6px);overflow:hidden}' +
       '.bkg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#e6e8e3;aspect-ratio:4/3}' +
@@ -85,31 +143,32 @@
       '.bks{align-self:flex-start;background:#fff;color:var(--redd,#a9151b);border:1.5px solid var(--red,#d11f26);border-radius:var(--pill,20px);padding:5px 14px;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}' +
       '@keyframes bkblink{0%,100%{opacity:1}50%{opacity:.35}}' +
       '@keyframes bkshine{0%{background-position:0 0}100%{background-position:200% 0}}' +
-      '@media (prefers-reduced-motion:reduce){#bikeBtn,.bkwal,.bkshine{animation:none}}';
+      '@media (prefers-reduced-motion:reduce){#bikeSplit .bsr,.bkwal,.bkshine{animation:none}}';
     document.head.appendChild(st);
 
     var main = document.querySelector('main');
+    if (ONLY) main.innerHTML = '';
     var win = document.createElement('section');
     win.id = 'bikeWin'; win.hidden = true;
-    win.innerHTML = '<div class="bkh"><h2>' + esc(S.bike_title || 'New brand-bike') + '</h2><button type="button" class="bkback" id="bikeBack">' + esc(S.bike_back_text || 'Back to spare parts') + '</button></div>' + campHtml() + '<div class="bkgrid">' + bikes.map(card).join('') + '</div>';
+    var brand = '<div class="bkbrand">' + (S.bike_logo_url ? '<img class="bklogo" src="' + esc(S.bike_logo_url) + '" alt="" onerror="this.remove()">' : '') +
+      '<div>' + (S.bike_sponsor ? '<span class="bkspon">' + esc(S.bike_sponsor) + '</span>' : '') + '<h2>' + esc(S.bike_title || 'New brand-bike') + '</h2></div></div>';
+    var canBack = !ONLY || S.bike_parts_access === 'true';
+    win.innerHTML = '<div class="bkh">' + brand + (canBack ? '<button type="button" class="bkback" id="bikeBack">' + esc(S.bike_back_text || 'Back to spare parts') + '</button>' : '') + '</div>' + campHtml() + '<div class="bkgrid">' + bikes.map(card).join('') + '</div><p class="bkagw"><button type="button" class="bkag" id="bkAg">Agent login</button></p>';
     main.insertBefore(win, main.firstChild);
 
-    var btn = document.createElement('button');
-    btn.id = 'bikeBtn'; btn.type = 'button'; btn.textContent = S.bike_btn_text || 'New brand-bike';
-    document.body.appendChild(btn);
+    var rbtn = null;
+    if (!ONLY) {
+      var bar = document.createElement('div');
+      bar.id = 'bikeSplit';
+      bar.innerHTML = '<button type="button" class="bsl" id="bsl">3M &amp; V6 Spare Parts</button><button type="button" class="bsr" id="bsr">' + esc(S.bike_btn_text || 'New brand-bike') + '</button>';
+      var hd = document.querySelector('header');
+      if (hd) hd.parentNode.insertBefore(bar, hd.nextSibling); else document.body.insertBefore(bar, document.body.firstChild);
+      rbtn = $('bsr');
+    }
 
-    function open(id) {
-      main.classList.add('bk'); win.hidden = false;
-      var el = id && $('bike-' + id);
-      if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
-    }
-    function close() {
-      main.classList.remove('bk'); win.hidden = true;
-      try { history.replaceState(null, '', location.pathname); } catch (e) {}
-      window.scrollTo(0, 0);
-    }
+    var hex = /^#[0-9a-f]{6}$/i;
     (function () {
-      var hex = /^#[0-9a-f]{6}$/i, els = [win, btn];
+      var els = rbtn ? [win, rbtn] : [win];
       function sv(k, v) { els.forEach(function (el) { el.style.setProperty(k, v); }); }
       function light(h) { var n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .45; }
       if (hex.test(S.bike_color_main || '')) { sv('--red', S.bike_color_main); sv('--redd', S.bike_color_main); sv('--onmain', light(S.bike_color_main) ? '#1a1a1a' : '#fff'); }
@@ -119,8 +178,32 @@
       if (rad) { sv('--rad', rad[0]); sv('--pill', rad[1]); }
       if (S.bike_cards === 'shadow') sv('--bkshadow', '0 3px 10px rgba(0,0,0,.14)');
     })();
-    btn.onclick = function () { open(); };
-    $('bikeBack').onclick = close;
+
+    var T0 = document.title, ic = null;
+    function look(on) {
+      if (hex.test(S.bike_color_bg || '')) document.body.style.background = on ? S.bike_color_bg : '';
+      document.title = on ? (S.bike_sponsor || S.bike_title || 'New brand-bike') : T0;
+      if (S.bike_logo_url) {
+        if (on) { ic = document.createElement('link'); ic.rel = 'icon'; ic.href = S.bike_logo_url; document.head.appendChild(ic); }
+        else if (ic) { ic.remove(); ic = null; }
+      }
+    }
+    function open(id) {
+      main.classList.add('bk'); document.body.classList.add('bkmode'); win.hidden = false; look(true);
+      var el = id && $('bike-' + id);
+      if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
+    }
+    function close() {
+      main.classList.remove('bk'); document.body.classList.remove('bkmode'); win.hidden = true; look(false);
+      window.scrollTo(0, 0);
+    }
+    if (rbtn) {
+      rbtn.onclick = function () { open(); };
+      $('bsl').onclick = function () { var p = $('parts'); if (p) p.scrollIntoView(); };
+    }
+    $('bkAg').onclick = function () { login('bike'); };
+    var back = $('bikeBack');
+    if (back) back.onclick = ONLY ? function () { location.href = 'index.html'; } : close;
 
     win.addEventListener('click', function (e) {
       var a = e.target.closest('.bkw');
@@ -131,7 +214,7 @@
       var s = e.target.closest('.bks');
       if (s) {
         var b = bikes.filter(function (x) { return String(x.id) === s.dataset.share; })[0];
-        var url = location.origin + location.pathname + '#bike-' + b.id;
+        var url = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'bike.html#bike-' + b.id;
         var text = b.name + (price(b) ? ' - ' + price(b) : '');
         if (navigator.share) { navigator.share({ title: b.name, text: text, url: url }).catch(function () {}); }
         else if (navigator.clipboard) { navigator.clipboard.writeText(text + ' ' + url).then(function () { s.textContent = 'Link copied'; }, function () { s.textContent = url; }); }
@@ -139,7 +222,6 @@
       }
     });
 
-    var m = /^#bike(?:-(\d+))?$/.exec(location.hash);
-    if (m) open(m[1]);
+    if (ONLY) { var m = /^#bike-(\d+)$/.exec(location.hash); open(m && m[1]); }
   }
 })();
