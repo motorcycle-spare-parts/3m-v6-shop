@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bike window settings</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666;--ok:#0a7a3b}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8;--ok:#4cc36f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}
+header a.btn,header button{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.sub{color:var(--mute);font-size:14px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--ok)}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hide{display:none}
+#lgprev{width:84px;height:84px;object-fit:contain;border-radius:50%;background:#fff;border:1px solid var(--line);display:block;margin-top:8px}
+.lk{word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bike window settings</h1>
+  <a class="btn hide" id="bk" href="bikes.html">Bikes</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Admin log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <div class="acts"><button class="gold" id="go">Log in</button></div>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h2>Bike sponsor name</h2>
+      <p class="sub">Shows at the top of the bike window. Leave it empty or remove it to show no name.</p>
+      <label for="spon">Sponsor name</label>
+      <input id="spon" type="text" placeholder="No name">
+      <div class="acts"><button class="gold" id="sps">Save name</button><button id="spd">Remove name</button></div>
+      <p class="msg" id="spm"></p>
+    </div>
+
+    <div class="card">
+      <h2>Bike window logo</h2>
+      <p class="sub">Upload the sponsor's logo. Choose a new picture to replace it, or remove it at any time.</p>
+      <img id="lgprev" class="hide" alt="">
+      <label for="lgf">Logo picture</label>
+      <input id="lgf" type="file" accept="image/*">
+      <div class="acts"><button id="lgd" class="hide">Remove logo</button></div>
+      <p class="msg" id="lgm"></p>
+    </div>
+
+    <div class="card">
+      <h2>Back to spare parts</h2>
+      <p class="sub">People who open the bike link see only bikes. Choose if they may go back to the spare parts.</p>
+      <div class="acts"><button id="pa" class="gold">...</button></div>
+      <p class="msg" id="pam"></p>
+    </div>
+
+    <div class="card">
+      <h2>Agents sharing</h2>
+      <p class="sub">Agents can always share their own window. Choose if they may also share the other one. Agents see the Share buttons on the public pages after they log in.</p>
+      <div class="acts"><button id="s1" class="gold">...</button></div>
+      <p class="msg" id="s1m"></p>
+      <div class="acts"><button id="s2" class="gold">...</button></div>
+      <p class="msg" id="s2m"></p>
+    </div>
+
+    <div class="card">
+      <h2>Agent numbers</h2>
+      <p class="sub">Type your own access number for each agent: 6 to 12 digits, not used by another agent.</p>
+      <div id="agl"></div>
+      <p class="msg" id="agm"></p>
+    </div>
+
+    <div class="card">
+      <h2>Links to share</h2>
+      <p class="sub">Bike link (bikes only):</p><div class="lk" id="l1"></div>
+      <div class="acts"><button id="c1">Copy bike link</button></div>
+      <p class="sub" style="margin-top:14px">Spare parts shop:</p><div class="lk" id="l2"></div>
+      <div class="acts"><button id="c2">Copy shop link</button></div>
+      <p class="msg ok" id="cm"></p>
+    </div>
+  </section>
+</main>
+<script>
+const U="https://lufuzurdhhqwaeoxdaks.supabase.co",K="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+let token="",partsOn="false";
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const base=location.origin+location.pathname.replace(/[^\/]*$/,"");
+async function rpc(fn,a){
+  const r=await fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(a)});
+  let d;try{d=await r.json()}catch(e){d=null}
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"Connection problem. Check your internet and try again."};
+}
+const setS=(k,v)=>rpc("admin_save_setting",{p_token:token,p_key:k,p_value:v});
+function say(id,t,ok){$(id).className="msg "+(ok?"ok":"err");$(id).textContent=t}
+function fail(id,d){
+  if((d.error||"").toLowerCase().includes("log in")){logout();$("lmsg").textContent="Your session ended. Please log in again.";return}
+  say(id,d.error||"Could not save.",false);
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);$("out").classList.toggle("hide",!on);$("bk").classList.toggle("hide",!on)}
+function logout(){token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false)}
+$("out").onclick=()=>{logout();$("lmsg").textContent=""};
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+
+function logo(u){const i=$("lgprev");if(u){i.src=u;i.classList.remove("hide")}else{i.removeAttribute("src");i.classList.add("hide")}$("lgd").classList.toggle("hide",!u)}
+function parts(){$("pa").textContent="Bike link visitors may go to spare parts: "+(partsOn==="true"?"YES - tap to say NO":"NO - tap to say YES")}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function agents(){
+  const d=await rpc("bike_list",{p_token:token});
+  if(!d.ok)return fail("agm",d);
+  const a=d.agents||[];
+  $("agl").innerHTML=a.length?a.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><br><span class="sub">Now: '+esc(x.code)+'</span><input type="text" inputmode="numeric" maxlength="12" data-c="'+x.id+'" placeholder="New number"><div class="acts"><button data-s="'+x.id+'">Save number</button></div></div>').join(""):'<p class="sub">No agents yet. Add one on the Bikes page.</p>';
+}
+$("agl").onclick=async e=>{
+  const id=e.target.dataset.s;if(!id)return;
+  const inp=$("agl").querySelector('[data-c="'+id+'"]');
+  const d=await rpc("bike_agent_set_code",{p_token:token,p_id:+id,p_code:inp.value.trim()});
+  if(!d.ok)return fail("agm",d);
+  say("agm","Number saved: "+d.code,true);agents();
+};
+let sh1="false",sh2="false";
+function shT(){
+  $("s1").textContent="Bike agents may share the spare parts window: "+(sh1==="true"?"YES - tap to say NO":"NO - tap to say YES");
+  $("s2").textContent="Spare parts agents may share the bike window: "+(sh2==="true"?"YES - tap to say NO":"NO - tap to say YES");
+}
+async function flip(n){
+  const key=n===1?"bike_agents_share_parts":"parts_agents_share_bike",nv=(n===1?sh1:sh2)==="true"?"false":"true",m=n===1?"s1m":"s2m";
+  const d=await setS(key,nv);if(!d.ok)return fail(m,d);
+  if(n===1)sh1=nv;else sh2=nv;shT();say(m,"Saved.",true);
+}
+async function load(){
+  $("l1").textContent=base+"bike.html";$("l2").textContent=base;
+  try{
+    const r=await fetch(U+"/rest/v1/settings?select=key,value&key=in.(bike_sponsor,bike_logo_url,bike_parts_access,bike_agents_share_parts,parts_agents_share_bike)",{headers:{apikey:K}});
+    const s={};(await r.json()).forEach(x=>s[x.key]=x.value);
+    $("spon").value=s.bike_sponsor||"";logo(s.bike_logo_url||"");partsOn=s.bike_parts_access==="true"?"true":"false";parts();
+    sh1=s.bike_agents_share_parts==="true"?"true":"false";sh2=s.parts_agents_share_bike==="true"?"true":"false";shT();agents();
+  }catch(e){}
+}
+$("sps").onclick=async()=>{const d=await setS("bike_sponsor",$("spon").value.trim());if(!d.ok)return fail("spm",d);say("spm",$("spon").value.trim()?"Name saved.":"No name will show.",true)};
+$("spd").onclick=async()=>{const d=await setS("bike_sponsor","");if(!d.ok)return fail("spm",d);$("spon").value="";say("spm","Name removed. No name will show.",true)};
+$("lgd").onclick=async()=>{const d=await setS("bike_logo_url","");if(!d.ok)return fail("lgm",d);logo("");say("lgm","Logo removed.",true)};
+$("pa").onclick=async()=>{
+  const nv=partsOn==="true"?"false":"true",d=await setS("bike_parts_access",nv);
+  if(!d.ok)return fail("pam",d);partsOn=nv;parts();
+  say("pam",nv==="true"?"Bike link visitors can now go back to spare parts.":"Bike link visitors see only bikes.",true);
+};
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),"image/png")};img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+$("lgf").onchange=async()=>{
+  const f=$("lgf").files[0];if(!f)return;say("lgm","Uploading logo...",true);
+  try{
+    const blob=await shrink(f),name="bikelogo-"+Date.now()+".png";
+    const r=await fetch(U+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"image/png","x-upsert":"false"},body:blob});
+    if(!r.ok)throw 0;
+    const url=U+"/storage/v1/object/public/product-images/"+name,d=await setS("bike_logo_url",url);
+    if(!d.ok)return fail("lgm",d);logo(url);say("lgm","Logo saved.",true);
+  }catch(e){say("lgm","Logo upload failed. Check your internet and try again.",false)}
+  $("lgf").value="";
+};
+async function copy(id,b){try{await navigator.clipboard.writeText($(id).textContent);say("cm","Link copied.",true)}catch(e){say("cm","Press and hold the link to copy it.",false)}}
+$("s1").onclick=()=>flip(1);$("s2").onclick=()=>flip(2);
+$("c1").onclick=()=>copy("l1");$("c2").onclick=()=>copy("l2");
+if(token){show(true);load()}else show(false);
+</script>
+</body>
+</html>
