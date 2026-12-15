@@ -19,18 +19,19 @@
     var inp = 'display:block;width:100%;margin:6px 0 10px;padding:11px;font:inherit;border:2px solid #d11f26;border-radius:8px;background:#fff;color:#2a1a17;box-sizing:border-box';
     var btn = 'font:600 15px Barlow,system-ui,sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer;border:2px solid #d11f26;';
     d.innerHTML = '<div style="background:#fff;color:#2a1a17;border-radius:12px;padding:18px;width:100%;max-width:340px;font:16px/1.4 Barlow,system-ui,sans-serif"><b style="font-size:20px">' + (bike ? 'Bike agent login' : 'Agent login') + '</b><div style="height:8px"></div>' +
-      (bike ? '<label>Access number<input id="agA" autocapitalize="characters" autocomplete="off" style="' + inp + '"></label>' :
+      (bike ? '<label>Agent ID<input id="agA" autocapitalize="characters" autocomplete="off" style="' + inp + '"></label><label>Password<input id="agB" type="password" maxlength="6" autocomplete="current-password" style="' + inp + '"></label><p style="margin:0 0 10px"><button type="button" id="agChg" style="background:none;border:0;padding:0;color:#6b5a55;font:14px Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer">Change my password</button></p>' :
         '<label>Staff ID<input id="agA" autocapitalize="characters" autocomplete="username" style="' + inp + '"></label><label>6-digit code<input id="agB" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" style="' + inp + '"></label>') +
       '<div style="display:flex;gap:8px"><button type="button" id="agGo" style="' + btn + 'background:#d11f26;color:#fff">Log in</button><button type="button" id="agX" style="' + btn + 'background:#fff;color:#d11f26">Cancel</button></div><p id="agM" style="color:#d11f26;font-weight:600;margin:8px 0 0"></p></div>';
     document.body.appendChild(d);
     var a = $('agA'); a.focus();
     $('agX').onclick = function () { d.remove(); };
+    if (bike) $('agChg').onclick = function () { d.remove(); changePass(); };
     d.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('agGo').click(); });
     $('agGo').onclick = function () {
       var m = $('agM'), fn, body;
       if (bike) {
-        if (!a.value.trim()) { m.textContent = 'Enter your access number.'; return; }
-        fn = 'bike_agent_login'; body = { p_code: a.value.trim().toUpperCase() };
+        if (!a.value.trim() || !$('agB').value) { m.textContent = 'Enter your agent ID and password.'; return; }
+        fn = 'bike_agent_login2'; body = { p_id: a.value.trim().toUpperCase(), p_pass: $('agB').value };
       } else {
         if (!a.value.trim() || !$('agB').value.trim()) { m.textContent = 'Enter your staff ID and 6-digit code.'; return; }
         fn = 'staff_login'; body = { p_staff_code: a.value.trim().toUpperCase(), p_pin: $('agB').value.trim() };
@@ -42,6 +43,35 @@
           if (!r || !r.ok) { m.textContent = (r && r.error) || 'Login failed.'; return; }
           try { sessionStorage.setItem(bike ? 'btok' : 'tok', r.token); sessionStorage.removeItem(bike ? 'tok' : 'btok'); } catch (e) {}
           location.href = bike ? 'bikes.html' : 'dashboard.html';
+        }).catch(function () { m.textContent = 'Connection problem. Try again.'; });
+    };
+  }
+
+  function changePass() {
+    var old = $('agDlg'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'agDlg';
+    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    var inp = 'display:block;width:100%;margin:6px 0 10px;padding:11px;font:inherit;border:2px solid #d11f26;border-radius:8px;background:#fff;color:#2a1a17;box-sizing:border-box';
+    var btn = 'font:600 15px Barlow,system-ui,sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer;border:2px solid #d11f26;';
+    d.innerHTML = '<div style="background:#fff;color:#2a1a17;border-radius:12px;padding:18px;width:100%;max-width:340px;font:16px/1.4 Barlow,system-ui,sans-serif"><b style="font-size:20px">Change my password</b><div style="height:8px"></div>' +
+      '<label>Agent ID<input id="cpI" autocapitalize="characters" autocomplete="username" style="' + inp + '"></label>' +
+      '<label>Old password<input id="cpO" type="password" maxlength="6" style="' + inp + '"></label>' +
+      '<label>New password (4 to 6 letters or digits)<input id="cpN" type="password" maxlength="6" style="' + inp + '"></label>' +
+      '<div style="display:flex;gap:8px"><button type="button" id="cpGo" style="' + btn + 'background:#d11f26;color:#fff">Save password</button><button type="button" id="cpX" style="' + btn + 'background:#fff;color:#d11f26">Cancel</button></div><p id="cpM" style="color:#d11f26;font-weight:600;margin:8px 0 0"></p></div>';
+    document.body.appendChild(d);
+    $('cpI').focus();
+    $('cpX').onclick = function () { d.remove(); };
+    $('cpGo').onclick = function () {
+      var m = $('cpM');
+      if (!$('cpI').value.trim() || !$('cpO').value || !$('cpN').value) { m.textContent = 'Fill in all three boxes.'; return; }
+      m.style.color = '#d11f26'; m.textContent = 'Saving...';
+      fetch(API + 'rpc/bike_agent_change_pass', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: $('cpI').value.trim().toUpperCase(), p_old: $('cpO').value, p_new: $('cpN').value }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r || !r.ok) { m.textContent = (r && r.error) || 'Could not save.'; return; }
+          m.style.color = '#0a7a3b'; m.textContent = 'Password saved. You can log in now.';
+          setTimeout(function () { login('bike'); }, 1200);
         }).catch(function () { m.textContent = 'Connection problem. Try again.'; });
     };
   }
