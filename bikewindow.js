@@ -19,7 +19,7 @@
     var inp = 'display:block;width:100%;margin:6px 0 10px;padding:11px;font:inherit;border:2px solid #d11f26;border-radius:8px;background:#fff;color:#2a1a17;box-sizing:border-box';
     var btn = 'font:600 15px Barlow,system-ui,sans-serif;border-radius:8px;padding:10px 14px;cursor:pointer;border:2px solid #d11f26;';
     d.innerHTML = '<div style="background:#fff;color:#2a1a17;border-radius:12px;padding:18px;width:100%;max-width:340px;font:16px/1.4 Barlow,system-ui,sans-serif"><b style="font-size:20px">' + (bike ? 'Bike agent login' : 'Agent login') + '</b><div style="height:8px"></div>' +
-      (bike ? '<label>Access number<input id="agA" inputmode="numeric" autocomplete="off" style="' + inp + '"></label>' :
+      (bike ? '<label>Access number<input id="agA" autocapitalize="characters" autocomplete="off" style="' + inp + '"></label>' :
         '<label>Staff ID<input id="agA" autocapitalize="characters" autocomplete="username" style="' + inp + '"></label><label>6-digit code<input id="agB" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" style="' + inp + '"></label>') +
       '<div style="display:flex;gap:8px"><button type="button" id="agGo" style="' + btn + 'background:#d11f26;color:#fff">Log in</button><button type="button" id="agX" style="' + btn + 'background:#fff;color:#d11f26">Cancel</button></div><p id="agM" style="color:#d11f26;font-weight:600;margin:8px 0 0"></p></div>';
     document.body.appendChild(d);
@@ -30,7 +30,7 @@
       var m = $('agM'), fn, body;
       if (bike) {
         if (!a.value.trim()) { m.textContent = 'Enter your access number.'; return; }
-        fn = 'bike_agent_login'; body = { p_code: a.value.trim() };
+        fn = 'bike_agent_login'; body = { p_code: a.value.trim().toUpperCase() };
       } else {
         if (!a.value.trim() || !$('agB').value.trim()) { m.textContent = 'Enter your staff ID and 6-digit code.'; return; }
         fn = 'staff_login'; body = { p_staff_code: a.value.trim().toUpperCase(), p_pin: $('agB').value.trim() };
@@ -55,16 +55,46 @@
   }
 
   Promise.all([
-    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards,bike_sponsor,bike_logo_url,bike_parts_access)'),
+    g('settings?select=key,value&key=in.(bikes_on,bike_whatsapp,bike_title,bike_btn_text,bike_back_text,bike_discount_text,bike_color_main,bike_color_accent,bike_color_bg,bike_corners,bike_cards,bike_sponsor,bike_logo_url,bike_parts_access,bike_agents_share_parts,parts_agents_share_bike)'),
     g('sale_bikes?select=*,bike_locations(*)&order=pinned.desc,sort_order.asc,id.desc'),
     g('bike_campaigns?select=*&order=id.desc').catch(function () { return []; })
   ]).then(function (r) {
     camps = (r[2] || []).filter(function (c) { var t = new Date().toISOString().slice(0, 10); return (!c.start_date || c.start_date <= t) && (!c.end_date || c.end_date >= t); });
     r[0].forEach(function (s) { S[s.key] = s.value; });
     bikes = r[1] || [];
+    shareBar();
     if (S.bikes_on !== 'true' || !bikes.length) { if (ONLY) off(); return; }
     build();
   }).catch(function () { if (ONLY) off(); });
+
+  function shareBar() {
+    var bt = '', st = '';
+    try { bt = sessionStorage.getItem('btok') || ''; st = sessionStorage.getItem('tok') || ''; } catch (e) {}
+    if (!bt && !st) return;
+    var base = location.origin + location.pathname.replace(/[^\/]*$/, '');
+    var bikeOk = S.bikes_on === 'true', items = [];
+    if (st) {
+      items.push(['Share spare parts', base, '3M & V6 Shop for Liberia - motorcycle spare parts']);
+      if (bikeOk && S.parts_agents_share_bike === 'true') items.push(['Share bike window', base + 'bike.html', 'New brand motorcycles']);
+    } else {
+      if (bikeOk) items.push(['Share bike window', base + 'bike.html', 'New brand motorcycles']);
+      if (S.bike_agents_share_parts === 'true') items.push(['Share spare parts', base, '3M & V6 Shop for Liberia - motorcycle spare parts']);
+    }
+    if (!items.length) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column;gap:8px';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = it[0];
+      b.style.cssText = 'background:#1b1b1b;color:#fff;border:0;border-radius:20px;padding:10px 16px;font:600 15px Barlow,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3)';
+      b.onclick = function () {
+        if (navigator.share) { navigator.share({ title: it[2], text: it[2], url: it[1] }).catch(function () {}); }
+        else window.open('https://wa.me/?text=' + encodeURIComponent(it[2] + ' ' + it[1]), '_blank', 'noopener');
+      };
+      bar.appendChild(b);
+    });
+    document.body.appendChild(bar);
+  }
 
   function off() {
     var m = document.querySelector('main');
