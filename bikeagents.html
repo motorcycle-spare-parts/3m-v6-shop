@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BW agents</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666;--ok:#0a7a3b}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8;--ok:#4cc36f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+header a.btn,header button{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.sub{color:var(--mute);font-size:14px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--ok)}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hide{display:none}
+.ck{display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0}
+.ck input{width:auto}
+.who{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-bottom:10px;padding:12px;border-radius:12px}
+.who img,.ph{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none;display:block}
+#dph .ph,#dph img{width:96px;height:96px}
+.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>BW agents</h1>
+  <a class="btn hide" id="bk" href="dashboard.html#bikes">Dashboard</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Admin log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <div class="acts"><button class="gold" id="go">Log in</button></div>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div id="listView">
+      <p class="sub">Tap an agent's name to see and change the details.</p>
+      <div id="list"></div>
+      <div class="acts"><button class="gold" id="addBtn">Add agent</button></div>
+      <p class="msg" id="lm"></p>
+      <div id="addCard" class="card hide" style="margin-top:12px">
+        <h2>Add agent</h2>
+        <label for="aname">Agent name</label>
+        <input id="aname" type="text">
+        <label>Role: what this agent may do</label>
+        <div id="aperms"></div>
+        <div class="acts"><button class="gold" id="aadd">Add agent</button><button id="acancel">Cancel</button></div>
+        <p class="sub">The BW ID is made for you. After adding, set a starting password.</p>
+        <p class="msg" id="am"></p>
+      </div>
+    </div>
+
+    <div id="detView" class="hide">
+      <div class="acts" style="margin:0 0 12px"><button id="back">&larr; All agents</button></div>
+      <div class="card">
+        <div id="dph"></div>
+        <label for="dfile">Agent photo (optional)</label>
+        <input id="dfile" type="file" accept="image/*">
+        <div class="acts"><button id="dphd">Remove photo</button></div>
+
+        <div class="sec"></div>
+        <label for="dname">Name</label>
+        <input id="dname" type="text">
+
+        <div class="sec"></div>
+        <label for="did">BW ID</label>
+        <input id="did" type="text" autocapitalize="characters" maxlength="12">
+        <div class="acts"><button id="dsid">Save ID</button></div>
+
+        <div class="sec"></div>
+        <label for="dpw">Reset password (4 to 6 letters or digits)</label>
+        <input id="dpw" type="text" maxlength="6" placeholder="New password">
+        <div class="acts"><button id="dspw">Save new password</button></div>
+        <p class="sub">Use this if the agent forgot the password. It also unlocks the agent.</p>
+
+        <div class="sec"></div>
+        <label>Role: what this agent may do</label>
+        <div id="dperms"></div>
+        <label class="ck"><input type="checkbox" id="dact"> Allowed to log in</label>
+        <div class="acts"><button class="gold" id="dsave">Save name and role</button></div>
+
+        <p class="msg" id="dm"></p>
+        <div class="sec"></div>
+        <div class="acts"><button class="red" id="ddel">Delete agent</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const U="https://lufuzurdhhqwaeoxdaks.supabase.co",K="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"],["campaign","Make bike campaigns"]];
+let token="",A=[],P={},cur=null;
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+async function rpc(fn,a){
+  const r=await fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(a)});
+  let d;try{d=await r.json()}catch(e){d=null}
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"Connection problem. Check your internet and try again."};
+}
+function say(id,t,ok){$(id).className="msg "+(ok?"ok":"err");$(id).textContent=t}
+function logout(){token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false)}
+function fail(id,d){
+  if((d.error||"").toLowerCase().includes("log in")){logout();$("lmsg").textContent="Your session ended. Please log in again.";return}
+  say(id,d.error||"Something went wrong.",false);
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);$("out").classList.toggle("hide",!on);$("bk").classList.toggle("hide",!on)}
+$("out").onclick=()=>{logout();$("lmsg").textContent=""};
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+
+const ph=a=>P[a.id]?'<img src="'+esc(P[a.id])+'" alt="">':'<div class="ph"></div>';
+const permBoxes=(p,att)=>PERMS.map(x=>'<label class="ck"><input type="checkbox" '+att+'="'+x[0]+'"'+(p&&p[x[0]]?" checked":"")+"> "+x[1]+"</label>").join("");
+const readPerms=(box,att)=>{const o={};box.querySelectorAll("["+att+"]").forEach(c=>o[c.getAttribute(att)]=c.checked);return o};
+
+async function load(){
+  const d=await rpc("bike_list",{p_token:token});
+  if(!d.ok)return fail("lm",d);
+  A=(d.agents||[]).slice().sort((a,b)=>a.id-b.id);
+  const p=await rpc("bike_agent_photos",{p_token:token});
+  P=p.ok&&p.photos?p.photos:{};
+  renderList();
+}
+function renderList(){
+  $("list").innerHTML=A.length?A.map(a=>'<button class="who card" data-o="'+a.id+'">'+ph(a)+'<span><b>'+esc(a.name)+'</b><br><span class="sub">'+esc(a.code)+(a.active?"":" - login is off")+"</span></span></button>").join(""):'<p class="sub">No agents yet.</p>';
+}
+$("list").onclick=e=>{const b=e.target.closest("[data-o]");if(b)openAgent(+b.dataset.o)};
+
+function openAgent(id){
+  cur=A.find(a=>a.id===id);if(!cur)return;
+  $("listView").classList.add("hide");$("detView").classList.remove("hide");
+  $("dm").textContent="";$("dph").innerHTML=ph(cur);
+  $("dname").value=cur.name||"";$("did").value=cur.code||"";$("dpw").value="";
+  $("dperms").innerHTML=permBoxes(cur.perms,"data-pm");$("dact").checked=!!cur.active;
+  window.scrollTo(0,0);
+}
+$("back").onclick=()=>{cur=null;$("detView").classList.add("hide");$("listView").classList.remove("hide");renderList();window.scrollTo(0,0)};
+async function reload(msg){const id=cur.id;await load();openAgent(id);say("dm",msg,true)}
+
+$("dsave").onclick=async()=>{
+  const d=await rpc("bike_agent_save",{p_token:token,p_id:cur.id,p_name:$("dname").value.trim(),p_perms:readPerms($("dperms"),"data-pm"),p_active:$("dact").checked});
+  if(!d.ok)return fail("dm",d);reload("Saved.");
+};
+$("dsid").onclick=async()=>{
+  const d=await rpc("bike_agent_set_code",{p_token:token,p_id:cur.id,p_code:$("did").value.trim()});
+  if(!d.ok)return fail("dm",d);reload("ID saved: "+d.code+". Tell the agent the new ID.");
+};
+$("dspw").onclick=async()=>{
+  const d=await rpc("bike_agent_set_pass",{p_token:token,p_id:cur.id,p_pass:$("dpw").value.trim()});
+  if(!d.ok)return fail("dm",d);$("dpw").value="";say("dm","New password saved. Give it to the agent. The agent can change it later.",true);
+};
+$("ddel").onclick=async()=>{
+  if(!confirm("Delete "+cur.name+"? This cannot be undone."))return;
+  const d=await rpc("bike_agent_delete",{p_token:token,p_id:cur.id});
+  if(!d.ok)return fail("dm",d);
+  $("back").click();await load();say("lm","Agent deleted.",true);
+};
+
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,500/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.85)};img.onerror=()=>{URL.revokeObjectURL(url);rej()};img.src=url})}
+$("dfile").onchange=async()=>{
+  const f=$("dfile").files[0];if(!f)return;say("dm","Uploading photo...",true);
+  try{
+    const blob=await shrink(f),name="bikeagent-"+Date.now()+".jpg";
+    const r=await fetch(U+"/storage/v1/object/product-images/"+name,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"image/jpeg","x-upsert":"false"},body:blob});
+    if(!r.ok)throw 0;
+    const d=await rpc("bike_agent_set_photo",{p_token:token,p_id:cur.id,p_url:U+"/storage/v1/object/public/product-images/"+name});
+    if(!d.ok){$("dfile").value="";return fail("dm",d)}
+    $("dfile").value="";reload("Photo saved.");
+  }catch(e){say("dm","Photo upload failed. Check your internet and try again.",false)}
+};
+$("dphd").onclick=async()=>{
+  const d=await rpc("bike_agent_set_photo",{p_token:token,p_id:cur.id,p_url:""});
+  if(!d.ok)return fail("dm",d);reload("Photo removed.");
+};
+
+$("aperms").innerHTML=permBoxes({add:true,info:true,photos:true,locations:true},"data-np");
+$("addBtn").onclick=()=>{$("addCard").classList.remove("hide");$("addCard").scrollIntoView({behavior:"smooth"})};
+$("acancel").onclick=()=>{$("addCard").classList.add("hide");$("am").textContent=""};
+$("aadd").onclick=async()=>{
+  const n=$("aname").value.trim();if(!n)return say("am","Enter the agent name.",false);
+  const d=await rpc("bike_agent_save",{p_token:token,p_id:null,p_name:n,p_perms:readPerms($("aperms"),"data-np"),p_active:true});
+  if(!d.ok)return fail("am",d);
+  $("aname").value="";$("addCard").classList.add("hide");await load();
+  const a=A.find(x=>x.code===d.code);
+  if(a){openAgent(a.id);say("dm","Agent added. ID: "+d.code+". Now set a starting password below.",true)}
+};
+if(token){show(true);load()}else show(false);
+</script>
+</body>
+</html>
