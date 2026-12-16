@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bike contacts</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666;--ok:#0a7a3b}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8;--ok:#4cc36f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0}
+header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:24px;flex:1}
+button,a.btn{font:600 15px Barlow,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}
+header a.btn,header button{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.sub{color:var(--mute);font-size:14px}
+.msg{margin:10px 0 0;font-weight:600}.err{color:var(--red)}.ok{color:var(--ok)}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.hide{display:none}
+.bk{display:flex;gap:12px;align-items:center}
+.bk img,.ph{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line);flex:none;display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bike contacts</h1>
+  <a class="btn hide" id="bk" href="dashboard.html#bikes">Dashboard</a>
+  <button class="hide" id="out">Log out</button>
+</header>
+<main>
+  <section id="login" class="card">
+    <h2>Admin log in</h2>
+    <label for="sid">Staff ID</label>
+    <input id="sid" type="text" placeholder="S-001" autocapitalize="characters" autocomplete="username">
+    <label for="pin">6-digit code</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <div class="acts"><button class="gold" id="go">Log in</button></div>
+    <p class="msg err" id="lmsg"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <p class="sub">The WhatsApp and Call numbers are what customers see on each bike. Use your own numbers so your commission is safe. Write them with the country code, for example +231770249169.</p>
+
+    <div class="card">
+      <h2>Same numbers for all bikes</h2>
+      <label for="aw">WhatsApp number</label>
+      <input id="aw" type="text" inputmode="tel" placeholder="+231 77 000 0000">
+      <label for="ac">Call number</label>
+      <input id="ac" type="text" inputmode="tel" placeholder="+231 77 000 0000">
+      <div class="acts"><button class="gold" id="aall">Apply to all bikes</button></div>
+      <p class="msg" id="am"></p>
+    </div>
+
+    <div id="list"></div>
+    <p class="msg" id="lm"></p>
+  </section>
+</main>
+<script>
+const U="https://lufuzurdhhqwaeoxdaks.supabase.co",K="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token="",B=[],CP={};
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+async function rpc(fn,a){
+  const r=await fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify(a)});
+  let d;try{d=await r.json()}catch(e){d=null}
+  if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};
+  return d||{ok:false,error:"Connection problem. Check your internet and try again."};
+}
+function say(id,t,ok){$(id).className="msg "+(ok?"ok":"err");$(id).textContent=t}
+function logout(){token="";try{sessionStorage.removeItem("tok")}catch(e){}show(false)}
+function fail(id,d){
+  if((d.error||"").toLowerCase().includes("log in")){logout();$("lmsg").textContent="Your session ended. Please log in again.";return}
+  say(id,d.error||"Something went wrong.",false);
+}
+function show(on){$("login").classList.toggle("hide",on);$("app").classList.toggle("hide",!on);$("out").classList.toggle("hide",!on);$("bk").classList.toggle("hide",!on)}
+$("out").onclick=()=>{logout();$("lmsg").textContent=""};
+$("go").onclick=async()=>{
+  const id=$("sid").value.trim().toUpperCase(),pin=$("pin").value.trim();
+  if(!id||!pin){$("lmsg").textContent="Enter your staff ID and 6-digit code.";return}
+  $("lmsg").textContent="Logging in...";
+  const d=await rpc("staff_login",{p_staff_code:id,p_pin:pin});
+  if(!d.ok){$("lmsg").textContent=d.error||"Login failed.";return}
+  token=d.token;try{sessionStorage.setItem("tok",token)}catch(e){}
+  $("pin").value="";$("lmsg").textContent="";show(true);load();
+};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+
+async function load(){
+  const d=await rpc("bike_list",{p_token:token});
+  if(!d.ok)return fail("lm",d);
+  B=d.bikes||[];
+  try{
+    const r=await fetch(U+"/rest/v1/sale_bikes?select=id,call_phone",{headers:{apikey:K}});
+    CP={};(await r.json()).forEach(x=>CP[x.id]=x.call_phone||"");
+  }catch(e){}
+  render();
+}
+function render(){
+  $("list").innerHTML=B.length?B.map(b=>{
+    const img=b.photos&&b.photos[0]?'<img src="'+esc(b.photos[0])+'" alt="">':'<div class="ph"></div>';
+    return '<div class="card" data-b="'+b.id+'"><div class="bk">'+img+'<b>'+esc((b.brand?b.brand+" ":"")+b.name)+'</b></div>'+
+      '<label>WhatsApp number</label><input type="text" inputmode="tel" data-w value="'+esc(b.whatsapp||"")+'">'+
+      '<label>Call number</label><input type="text" inputmode="tel" data-c value="'+esc(CP[b.id]||"")+'">'+
+      '<div class="acts"><button class="gold" data-save="'+b.id+'">Save</button></div><p class="msg" data-m></p></div>';
+  }).join(""):'<p class="sub">No bikes yet. Add a bike on the Bikes page first.</p>';
+}
+$("list").onclick=async e=>{
+  const id=e.target.dataset.save;if(!id)return;
+  const card=e.target.closest("[data-b]"),m=card.querySelector("[data-m]");
+  const w=card.querySelector("[data-w]").value.trim(),c=card.querySelector("[data-c]").value.trim();
+  const d=await rpc("bike_set_contacts",{p_token:token,p_id:+id,p_whatsapp:w,p_call:c});
+  if(!d.ok){if((d.error||"").toLowerCase().includes("log in")){logout();$("lmsg").textContent="Your session ended. Please log in again.";return}m.className="msg err";m.textContent=d.error||"Could not save.";return}
+  CP[id]=c;const b=B.find(x=>x.id==id);if(b)b.whatsapp=w;
+  m.className="msg ok";m.textContent="Saved.";
+};
+$("aall").onclick=async()=>{
+  const w=$("aw").value.trim(),c=$("ac").value.trim();
+  if(!w&&!c)return say("am","Type a WhatsApp number or a call number first.",false);
+  if(!B.length)return say("am","No bikes yet.",false);
+  if(!confirm("Put these numbers on all "+B.length+" bikes? The numbers now on the bikes will be replaced."))return;
+  say("am","Saving...",true);
+  for(const b of B){
+    const nw=w||b.whatsapp||"",nc=c||CP[b.id]||"";
+    const d=await rpc("bike_set_contacts",{p_token:token,p_id:b.id,p_whatsapp:nw,p_call:nc});
+    if(!d.ok)return fail("am",d);
+  }
+  say("am","Saved on all bikes.",true);load();
+};
+if(token){show(true);load()}else show(false);
+</script>
+</body>
+</html>
