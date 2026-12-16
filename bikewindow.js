@@ -126,6 +126,24 @@
     document.body.appendChild(bar);
   }
 
+  function waChoice(a) {
+    var old = $('waDlg'); if (old) old.remove();
+    var url = a.getAttribute('href'), plain = url.split('?')[0];
+    var d = document.createElement('div');
+    d.id = 'waDlg';
+    d.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    var b = 'display:block;text-align:center;text-decoration:none;font:700 16px Barlow,system-ui,sans-serif;border-radius:10px;padding:13px;margin-bottom:10px;border:2px solid #1f9d55;';
+    d.innerHTML = '<div style="background:#fff;color:#2a1a17;border-radius:12px;padding:18px;width:100%;max-width:340px;font:16px/1.4 Barlow,system-ui,sans-serif"><b style="font-size:20px">Contact us on WhatsApp</b><div style="height:12px"></div>' +
+      '<a id="waMsg" href="' + esc(url) + '" target="_blank" rel="noopener" style="' + b + 'background:#1f9d55;color:#fff">Send WhatsApp message</a>' +
+      '<a id="waCall" href="' + esc(plain) + '" target="_blank" rel="noopener" style="' + b + 'background:#fff;color:#1f9d55">Call on WhatsApp</a>' +
+      '<p style="margin:0 0 10px;font-size:14px;color:#6b5a55">For a WhatsApp call: the chat opens, then tap the phone icon at the top of the chat.</p>' +
+      '<button type="button" id="waX" style="background:none;border:0;padding:0;color:#6b5a55;font:14px Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer">Cancel</button></div>';
+    document.body.appendChild(d);
+    function close() { setTimeout(function () { d.remove(); }, 300); }
+    $('waMsg').onclick = close; $('waCall').onclick = close;
+    $('waX').onclick = function () { d.remove(); };
+  }
+
   function off() {
     var m = document.querySelector('main');
     m.innerHTML = '<p style="padding:30px 0;text-align:center">The bike window is not available right now.</p>' +
@@ -145,6 +163,8 @@
     var num = digits(b.whatsapp || S.bike_whatsapp);
     var msg = 'Hello, I want to see my discount on this bike: ' + b.name + (price(b) ? ' (' + price(b) + ')' : '');
     var wa = num ? '<a class="bkw" data-id="' + b.id + '" href="https://wa.me/' + num + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener"><b class="bkshine">' + esc(S.bike_discount_text || 'See your discount') + '</b><span class="bkfing" aria-hidden="true">\uD83D\uDC49</span><span class="bkwal"><svg viewBox="0 0 24 24" aria-label="WhatsApp"><path d="' + WA + '"/></svg></span></a>' : '';
+    var cn = String(b.call_phone || b.whatsapp || S.bike_whatsapp || '').replace(/[^\d+]/g, '');
+    var call = cn ? '<a class="bkc" href="tel:' + (cn.charAt(0) === '+' ? '' : '+') + esc(cn) + '">Call now</a>' : '';
     return '<article class="bk" id="bike-' + b.id + '">' +
       '<div class="bkg">' + (ph || '<div class="bkno">' + esc(b.name) + '</div>') + '</div>' +
       (b.photos && b.photos.length > 1 ? '<div class="bkhint">Swipe for more photos \u203A</div>' : '') +
@@ -153,7 +173,7 @@
       (b.description ? '<p class="bkd">' + esc(b.description) + '</p>' : '') +
       (price(b) ? '<div class="bkp">' + esc(price(b)) + '</div>' : '') +
       (locs ? '<details><summary>Bike stock nearby</summary>' + locs + '</details>' : '') +
-      wa + '<button type="button" class="bks" data-share="' + b.id + '">Share this bike</button></div></article>';
+      wa + call + '<button type="button" class="bks" data-share="' + b.id + '">Share this bike</button></div></article>';
   }
 
   function campHtml() {
@@ -200,6 +220,7 @@
       '.bkfing{font-size:24px}' +
       '.bkwal{width:46px;height:46px;border-radius:50%;background:var(--wa,#1f9d55);display:flex;align-items:center;justify-content:center;animation:bkblink 1.2s ease-in-out infinite}' +
       '.bkwal svg{width:28px;height:28px;fill:#fff}' +
+      '.bkc{align-self:flex-start;background:var(--wa,#1f9d55);color:#fff;text-decoration:none;font-weight:700;border-radius:var(--pill,20px);padding:8px 18px}' +
       '.bks{align-self:flex-start;background:#fff;color:var(--redd,#a9151b);border:1.5px solid var(--red,#d11f26);border-radius:var(--pill,20px);padding:5px 14px;font:600 14px Barlow,system-ui,sans-serif;cursor:pointer}' +
       '@keyframes bkblink{0%,100%{opacity:1}50%{opacity:.35}}' +
       '@keyframes bkshine{0%{background-position:0 0}100%{background-position:200% 0}}' +
@@ -268,6 +289,7 @@
     win.addEventListener('click', function (e) {
       var a = e.target.closest('.bkw');
       if (a) {
+        e.preventDefault(); waChoice(a);
         try { fetch(API + 'rpc/bike_tap', { method: 'POST', keepalive: true, headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: +a.dataset.id }) }).catch(function () {}); } catch (x) {}
         return;
       }
