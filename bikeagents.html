@@ -110,7 +110,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 const U="https://lufuzurdhhqwaeoxdaks.supabase.co",K="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"],["campaign","Make bike campaigns"]];
+const PERMS=[["add","Add bikes"],["delete","Delete bikes"],["info","Name, brand, description, show or hide, order"],["price","Change price"],["photos","Change photos"],["whatsapp","Change WhatsApp number"],["locations","Add or change locations"],["campaign","Make bike campaigns"],["parts","See and share spare parts shop"]];
 let token="",A=[],P={},cur=null;
 try{token=sessionStorage.getItem("tok")||""}catch(e){}
 async function rpc(fn,a){
