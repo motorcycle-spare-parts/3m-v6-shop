@@ -67,6 +67,10 @@ section>h2{font-size:26px;margin-bottom:10px}
 .price small{font-family:var(--fb);font-size:15px;font-weight:600;color:var(--muted);margin-left:8px}
 .order{display:block;text-align:center;background:var(--red);color:var(--onmain);text-decoration:none;font-weight:600;border-radius:var(--rad);padding:10px;margin-top:auto}
 .order:hover{background:var(--redd)}
+.actions{display:flex;gap:8px;margin-top:auto}
+.actions .order{flex:1;margin-top:0}
+.callbtn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--yellow);color:var(--onacc);text-decoration:none;font-weight:600;border-radius:var(--rad);padding:10px 16px}
+.callbtn:hover{filter:brightness(.95)}
 details{font-size:14px}
 summary{cursor:pointer;color:var(--redd);font-weight:600}
 details p{margin:6px 0 0;color:var(--muted)}
@@ -185,12 +189,16 @@ function cardHtml(p) {
       '</details>'
     : '';
   const link = waLink(p);
+  const tel = String(settings.enquiry_phone_1 || settings.enquiry_phone_2 || '').replace(/[^\d+]/g, '');
   return '<article class="card"><div class="ph">' + img + '</div><div class="b">' +
     (p.brand ? '<span class="brand">' + esc(p.brand) + '</span>' : '') +
     '<h3>' + esc(p.name || 'Part') + '</h3>' +
     (bikes ? '<div class="bikes">' + bikes + '</div>' : '') +
     price + near +
-    (link ? '<a class="order" data-id="' + esc(p.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">Check your discount on WhatsApp</a>' : '') +
+    ((link || tel) ? '<div class="actions">' +
+      (link ? '<a class="order" data-id="' + esc(p.id) + '" href="' + esc(link) + '" target="_blank" rel="noopener">Check your discount on WhatsApp</a>' : '') +
+      (tel ? '<a class="callbtn" href="tel:' + esc(tel) + '" aria-label="Call us">Call</a>' : '') +
+      '</div>' : '') +
     '</div></article>';
 }
 
