@@ -7,6 +7,9 @@
 .bar{max-width:720px;margin:0 auto;padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap}
 button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;flex:1 1 40%;text-align:center}
 button.gold{background:var(--gold)}
+.opt{max-width:720px;margin:0 auto;padding:0 16px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.opt select{font:600 15px system-ui;padding:8px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
 .sheet{max-width:720px;margin:0 auto 24px;background:#fff;color:#1b1b1b;border:1px solid var(--line);border-top:8px solid var(--red);padding:20px}
 h1{margin:0;font-size:24px}.top{display:flex;justify-content:space-between;gap:10px;border-bottom:3px solid var(--gold);padding-bottom:10px}
 table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
@@ -14,12 +17,22 @@ table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;bo
 .foot{display:flex;gap:16px;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap}
 .qrbox{text-align:center;font-size:12px;color:var(--mute);width:96px}.qrbox svg{width:90px;height:90px;display:block;margin:0 auto 2px}
 .stamps{display:flex;gap:16px;justify-content:flex-end;flex-wrap:wrap}
+.place-left .foot{flex-direction:row-reverse}.place-left .stamps{justify-content:flex-start}
+.place-center .foot{flex-direction:column;align-items:center;justify-content:center}.place-center .stamps{justify-content:center}
+.compact{padding:12px;font-size:14px}.compact h1{font-size:19px}.compact th,.compact td{padding:4px 3px}
+.num{color:#c8102e;font-weight:700}
 .sub{color:var(--mute);font-size:14px}.err{color:var(--red);font-weight:600;padding:16px}.hide{display:none}
-@media print{body{background:#fff}.bar{display:none}.sheet{border:0;margin:0}}
+@media print{body{background:#fff}.bar,.opt{display:none}.sheet{border:0;margin:0}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head><body>
 <div class="bar" id="bar"><a class="btn" href="finance.html#invoices">Back</a><button class="gold" id="wa">Send on WhatsApp</button><button id="pdf">Save as PDF / Print</button><button id="cp">Copy text</button></div>
+<div class="opt hide" id="opt">
+ <label>Invoice format<select id="oFmt"><option value="standard">Standard</option><option value="compact">Compact</option></select></label>
+ <label>Stamp place<select id="oPlace"><option value="right">Right</option><option value="left">Left</option><option value="center">Center</option></select></label>
+ <label>Stamp ink color<select id="oInk"><option value="auto">Automatic</option><option value="#1b4d9b">Blue</option><option value="#c8102e">Red</option><option value="#0a7a3b">Green</option><option value="#1b1b1b">Black</option></select></label>
+ <label>Goods on this invoice<select id="oGoods"><option value="">Delivered / normal</option><option value="nc">Not collected</option></select></label>
+</div>
 <p class="err hide" id="e"></p><div class="sheet hide" id="s"></div>
 <script>
 const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
@@ -28,31 +41,60 @@ try{token=sessionStorage.getItem("tok")||""}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n=x=>Number(x||0),f=x=>n(x).toLocaleString(undefined,{maximumFractionDigits:2});
 function wa(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
-function oval(a,b,c,col){return '<svg width="170" height="100" viewBox="0 0 170 100"><ellipse cx="85" cy="50" rx="80" ry="44" fill="none" stroke="'+col+'" stroke-width="4"/><ellipse cx="85" cy="50" rx="72" ry="36" fill="none" stroke="'+col+'" stroke-width="1.5"/><g fill="'+col+'" font-family="system-ui" font-weight="700" text-anchor="middle"><text x="85" y="38" font-size="15">'+a+'</text><text x="85" y="58" font-size="'+((b||"").length>9?10:20)+'">'+(b||"")+'</text><text x="85" y="74" font-size="10">'+(c||"")+'</text></g></svg>'}
+function oval(a,b,c,col){return '<svg width="170" height="100" viewBox="0 0 170 100"><ellipse cx="85" cy="50" rx="80" ry="44" fill="none" stroke="'+col+'" stroke-width="4"/><ellipse cx="85" cy="50" rx="72" ry="36" fill="none" stroke="'+col+'" stroke-width="1.5"/><g fill="'+col+'" font-family="system-ui" font-weight="700" text-anchor="middle"><text x="85" y="38" font-size="15">'+a+'</text><text x="85" y="58" font-size="'+((b||"").length>9?11:20)+'">'+(b||"")+'</text><text x="85" y="74" font-size="10">'+(c||"")+'</text></g></svg>'}
 function qrsvg(link){try{const q=qrcode(0,"M");q.addData(link);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ""}}
-async function go(){
- const num=new URLSearchParams(location.search).get("n");
- if(!token||!num){$("e").textContent="Please log in on admin.html first, then open the invoice from Finances > Invoices.";$("e").classList.remove("hide");return}
- let d;try{const r=await fetch(URL_+"/rest/v1/rpc/admin_get_invoice",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_number:num})});d=await r.json()}catch(e){d={ok:false,error:"Connection problem."}}
- if(!d.ok){$("e").textContent=d.error||"Could not open the invoice.";$("e").classList.remove("hide");return}
- D=d;const i=d.invoice,c=d.customer||{},t=d.totals||{},S=d.settings||{},cu=i.currency||"";
+
+/* Invoice options: saved on this phone; shop settings (invoice_format, stamp_place, stamp_ink) are used as defaults */
+function loadOpt(S){
+ let o={};try{o=JSON.parse(localStorage.getItem("invopt")||"{}")}catch(e){}
+ return{fmt:o.fmt||S.invoice_format||"standard",place:o.place||S.stamp_place||"right",ink:o.ink||S.stamp_ink||"auto"};
+}
+function saveOpt(o){try{localStorage.setItem("invopt",JSON.stringify(o))}catch(e){}}
+function ncKey(num){return "nc:"+num}
+function getNC(num){try{return localStorage.getItem(ncKey(num))==="1"}catch(e){return false}}
+function setNC(num,v){try{if(v)localStorage.setItem(ncKey(num),"1");else localStorage.removeItem(ncKey(num))}catch(e){}}
+
+function draw(){
+ const d=D,i=d.invoice,c=d.customer||{},t=d.totals||{},S=d.settings||{},cu=i.currency||"";
+ const O=loadOpt(S),nc=getNC(i.number);
  const shop=S.shop_name||"3M & V6 Shop for Liberia",tag=S.shop_tagline||"Motorcycle Spare Parts Dealer";
  const wk=Object.keys(S).find(k=>/order.*whats|whatsapp/i.test(k)),phone=wk?S[wk]:"";
  const link=S.shop_url||(location.origin+"/");
  let sub=0;const rows=d.items.map(x=>{const l=n(x.quantity)*n(x.unit_price);sub+=l;return[x.description||"",n(x.quantity),n(x.unit_price),l]});
  const dis=n(i.discount),fee=n(i.other_fee),total=sub-dis+fee,paid=n(t.paid),bal=total-paid;
- const st=bal<=0.005?"PAID":paid>0?"BALANCE":"NOT PAID",col=st==="PAID"?"#0a7a3b":"#c8102e";
+ const settled=bal<=0.005,part=paid>0&&!settled;
+ let a,st,c3;
+ if(nc){a="Goods";st="NOT COLLECTED";c3=settled?"Paid in full":(part?"Balance "+f(bal)+" "+cu:"Not paid")}
+ else{a="Goods delivered";st=settled?"PAID":"NOT PAID";c3=part?"Balance "+f(bal)+" "+cu:""}
+ const auto=(st==="PAID")?"#0a7a3b":"#c8102e";
+ const col1=O.ink==="auto"?"#1b4d9b":O.ink,col2=O.ink==="auto"?auto:O.ink;
  const qr=qrsvg(link);
- $("s").innerHTML='<div class="top"><div style="display:flex;gap:10px;align-items:center">'+(S.shop_logo_url?'<img src="'+esc(S.shop_logo_url)+'" alt="" style="height:60px;width:60px;object-fit:contain">':'')+'<div><h1>'+esc(shop)+'</h1><div class="sub">'+esc(tag)+'</div>'+(phone?'<div>WhatsApp: '+esc(phone)+'</div>':'')+'</div></div><div style="text-align:right"><b>INVOICE</b><div>'+esc(i.number)+'</div><div class="sub">'+esc((i.created_at||"").slice(0,10))+'</div></div></div>'
-  +'<p><b>'+esc(c.name||"")+'</b><br><span class="sub">'+esc(c.code||"")+' &middot; '+esc(c.whatsapp||"")+' &middot; '+esc(c.location||"")+'</span></p>'
+ const sh=$("s");
+ sh.className="sheet"+(O.fmt==="compact"?" compact":"")+(O.place==="left"?" place-left":O.place==="center"?" place-center":"");
+ sh.innerHTML='<div class="top"><div style="display:flex;gap:10px;align-items:center">'+(S.shop_logo_url?'<img src="'+esc(S.shop_logo_url)+'" alt="" style="height:60px;width:60px;object-fit:contain">':'')+'<div><h1>'+esc(shop)+'</h1><div class="sub">'+esc(tag)+'</div>'+(phone?'<div>WhatsApp: '+esc(phone)+'</div>':'')+'</div></div><div style="text-align:right"><b>INVOICE</b><div class="num">'+esc(i.number)+'</div><div class="sub">'+esc((i.created_at||"").slice(0,10))+'</div></div></div>'
+  +'<p><b>'+esc(c.name||"")+'</b><br><span class="sub"><span class="num">'+esc(c.code||"")+'</span> &middot; '+esc(c.whatsapp||"")+' &middot; '+esc(c.location||"")+'</span></p>'
   +'<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+f(r[1])+'</td><td>'+f(r[2])+'</td><td>'+f(r[3])+'</td></tr>').join("")+'</table>'
   +'<div class="tot"><div><span>Subtotal</span><span>'+f(sub)+' '+esc(cu)+'</span></div>'+(dis>0?'<div><span>Discount</span><span>-'+f(dis)+'</span></div>':'')+(fee>0?'<div><span>'+esc(i.other_fee_note||"Other fee")+'</span><span>'+f(fee)+'</span></div>':'')
   +'<div class="b"><span>Total</span><span>'+f(total)+' '+esc(cu)+'</span></div><div><span>Paid</span><span>'+f(paid)+'</span></div><div class="b"><span>Balance</span><span>'+f(bal)+' '+esc(cu)+'</span></div></div>'
-  +'<div class="foot">'+(qr?'<div class="qrbox">'+qr+'Scan to visit our shop</div>':'<div></div>')+'<div class="stamps">'+oval("3M &amp; V6","SHOP FOR LIBERIA","Motorcycle Spare Parts Dealer","#1b4d9b")+oval("Goods delivered",st,"",col)+'</div></div>'+(S.admin_signature_url?'<div style="text-align:right;margin-top:10px"><img src="'+esc(S.admin_signature_url)+'" alt="" style="height:60px;display:block;margin-left:auto"><div class="sub" style="border-top:1px solid #1b1b1b;display:inline-block;padding-top:2px;min-width:170px;text-align:center">Authorised signature</div></div>':'');
- $("s").classList.remove("hide");
- TXT=shop+"\nInvoice "+i.number+" ("+(i.created_at||"").slice(0,10)+")\nCustomer: "+(c.name||"")+"\n\n"+rows.map(r=>r[0]+": "+f(r[1])+" x "+f(r[2])+" = "+f(r[3])).join("\n")+"\n\n"+(dis>0?"Discount: -"+f(dis)+"\n":"")+(fee>0?(i.other_fee_note||"Other fee")+": "+f(fee)+"\n":"")+"Total: "+f(total)+" "+cu+"\nPaid: "+f(paid)+"\nBalance: "+f(bal)+" "+cu+(phone?"\nWhatsApp: "+phone:"")+"\nShop: "+link;
+  +'<div class="foot">'+(qr?'<div class="qrbox">'+qr+'Scan to visit our shop</div>':'<div></div>')+'<div class="stamps">'+oval("3M &amp; V6","SHOP FOR LIBERIA","Motorcycle Spare Parts Dealer",col1)+oval(esc(a),st,esc(c3),col2)+'</div></div>'+(S.admin_signature_url?'<div style="text-align:right;margin-top:10px"><img src="'+esc(S.admin_signature_url)+'" alt="" style="height:60px;display:block;margin-left:auto"><div class="sub" style="border-top:1px solid #1b1b1b;display:inline-block;padding-top:2px;min-width:170px;text-align:center">Authorised signature</div></div>':'');
+ TXT=shop+"\nInvoice "+i.number+" ("+(i.created_at||"").slice(0,10)+")\nCustomer: "+(c.name||"")+"\n\n"+rows.map(r=>r[0]+": "+f(r[1])+" x "+f(r[2])+" = "+f(r[3])).join("\n")+"\n\n"+(dis>0?"Discount: -"+f(dis)+"\n":"")+(fee>0?(i.other_fee_note||"Other fee")+": "+f(fee)+"\n":"")+"Total: "+f(total)+" "+cu+"\nPaid: "+f(paid)+"\nBalance: "+f(bal)+" "+cu+(nc?"\nGoods: not collected":"")+(phone?"\nWhatsApp: "+phone:"")+"\nShop: "+link;
  $("wa").onclick=()=>window.open("https://wa.me/"+(c.whatsapp?wa(c.whatsapp):"")+"?text="+encodeURIComponent(TXT),"_blank");
  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(TXT);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Could not copy"}};
+}
+
+async function go(){
+ const num=new URLSearchParams(location.search).get("n");
+ if(!token||!num){$("e").textContent="Please log in on admin.html first, then open the invoice from Finances > Invoices.";$("e").classList.remove("hide");return}
+ let d;try{const r=await fetch(URL_+"/rest/v1/rpc/admin_get_invoice",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_number:num})});d=await r.json()}catch(e){d={ok:false,error:"Connection problem."}}
+ if(!d.ok){$("e").textContent=d.error||"Could not open the invoice.";$("e").classList.remove("hide");return}
+ D=d;
+ const O=loadOpt(d.settings||{});
+ $("oFmt").value=O.fmt;$("oPlace").value=O.place;$("oInk").value=O.ink;$("oGoods").value=getNC(d.invoice.number)?"nc":"";
+ const upd=()=>{saveOpt({fmt:$("oFmt").value,place:$("oPlace").value,ink:$("oInk").value});setNC(D.invoice.number,$("oGoods").value==="nc");draw()};
+ ["oFmt","oPlace","oInk","oGoods"].forEach(id=>$(id).onchange=upd);
+ $("opt").classList.remove("hide");
+ draw();
+ $("s").classList.remove("hide");
  $("pdf").onclick=()=>window.print();
 }
 go();
