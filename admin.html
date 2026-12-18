@@ -61,7 +61,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 
   <section id="app" class="hide">
     <div class="bar">
-      <input id="q" type="search" placeholder="Search by name, brand, bike or code" autocomplete="off">
+      <input id="q" type="search" placeholder="Search by name, brand or bike" autocomplete="off">
     </div>
     <p class="msg" id="amsg"></p>
 
@@ -85,9 +85,6 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
         <div><label for="fusd">Price USD</label><input id="fusd" type="number" step="0.01" min="0" inputmode="decimal"></div>
         <div><label for="flrd">Price LRD</label><input id="flrd" type="number" step="1" min="0" inputmode="decimal"></div>
       </div>
-      <label for="fcode">Part code</label>
-      <input id="fcode" type="text" placeholder="3M-0001 or SM-0001" autocapitalize="characters" autocomplete="off">
-      <p class="sub" style="margin:4px 0 0">3M-xxxx for 3M &amp; V6 parts, SM-xxxx for similar parts and other brands. A code can only be used once.</p>
       <label class="bikes" style="border:0;padding:0;margin-top:12px"><span style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="factive" checked> Show on the shop</span></label>
       <div class="acts"><button class="gold" id="save">Save product</button><button id="cancel">Cancel</button></div>
       <p class="msg" id="fmsg"></p>
@@ -152,7 +149,7 @@ async function load(){
 }
 function render(){
   const raw=$("q").value.trim(), q=raw.toLowerCase();
-  const rows = products.filter(p=>!q||[p.brand,p.name,p.code,p.id,(p.bikes||[]).join(" ")].join(" ").toLowerCase().includes(q));
+  const rows = products.filter(p=>!q||[p.brand,p.name,(p.bikes||[]).join(" ")].join(" ").toLowerCase().includes(q));
   if(!rows.length){
     $("list").innerHTML='<div class="card sub">'+(products.length?"No match found.":"No products yet. Tap Add product to start.")+
       (raw?'<div class="acts"><button class="gold" data-addq="1">+ Add "'+esc(raw)+'"</button></div>':'')+'</div>';
@@ -163,7 +160,7 @@ function render(){
     const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="" onerror="this.style.visibility=\'hidden\'">':'<div class="ph"></div>';
     const confirm = delId===p.id ? '<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>' :
       (openId===p.id ? '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>' : '');
-    return '<div class="card '+(p.active?'':'off')+'"><div class="item" data-id="'+p.id+'">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+(p.code?'<span class="code">'+esc(p.code)+'</span> &middot; ':'')+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
+    return '<div class="card '+(p.active?'':'off')+'"><div class="item" data-id="'+p.id+'">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
   }).join("");
 }
 $("q").oninput=render;
@@ -172,7 +169,7 @@ $("list").onclick = async e => {
   if(t.dataset.addq){
     const raw=$("q").value.trim();
     openForm(null);
-    if(/^[A-Za-z0-9]{1,4}-\d+$/.test(raw)) $("fcode").value=raw.toUpperCase(); else $("fname").value=raw;
+    $("fname").value=raw;
     return;
   }
   const it=t.closest(".item");
@@ -237,7 +234,7 @@ function openForm(p){
   $("bikes").innerHTML=BIKES.map(b=>'<label><input type="checkbox" value="'+b+'"'+(sel.includes(b)?" checked":"")+'> '+b+'</label>').join("");
   $("fother").value=other.join(", ");
   $("fimg").value=p?.image_url||""; setPrev(p?.image_url||""); $("fup").className="sub"; $("fup").textContent="Choose a photo from your phone. It is made smaller and uploaded automatically."; $("fusd").value=p?.price_usd??""; $("flrd").value=p?.price_lrd??"";
-  $("fcode").value=p?.code||""; $("factive").checked=p?p.active:true;
+  $("factive").checked=p?p.active:true;
   $("fmsg").textContent=""; $("formCard").classList.remove("hide");
   $("add").classList.add("hide");
   $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
@@ -251,18 +248,14 @@ $("save").onclick = async () => {
   const bikes=[...document.querySelectorAll("#bikes input:checked")].map(i=>i.value)
     .concat($("fother").value.split(",").map(s=>s.trim()).filter(Boolean));
   const num=v=>v===""?null:Number(v);
-  const code=$("fcode").value.trim().replace(/\s+/g,"").toUpperCase();
-  $("fcode").value=code;
-  if(code){
-    const clash=products.find(p=>p.id!==editId && String(p.code||"").trim().toUpperCase()===code);
-    if(clash){$("fmsg").className="msg err";$("fmsg").textContent="Code "+code+" is already used by "+((clash.brand?clash.brand+" ":"")+clash.name)+". Choose another code.";return;}
-  }
+  const cur=products.find(p=>p.id===editId);
+  const code=(cur&&cur.code)?cur.code:("P"+Date.now().toString(36).toUpperCase());
   $("fmsg").className="msg"; $("fmsg").textContent="Saving...";
   const d=await rpc("admin_save_product",{
     p_token:token,p_id:editId,p_brand:$("fbrand").value,p_name:name,p_bikes:bikes,
     p_image_url:$("fimg").value,p_price_usd:num($("fusd").value),p_price_lrd:num($("flrd").value),
     p_code:code,p_active:$("factive").checked});
-  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; const em=(d.error||"").toLowerCase(); $("fmsg").textContent=(em.includes("duplicate")||em.includes("unique")||em.includes("already"))?"Code "+code+" is already used. Choose another code.":(d.error||"Could not save."); return; }
+  if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; $("fmsg").textContent=d.error||"Could not save."; return; }
   closeForm();
   $("amsg").className="msg ok"; $("amsg").textContent="Product saved."; load();
 };
