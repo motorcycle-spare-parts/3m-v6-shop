@@ -34,7 +34,10 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 .sub{color:var(--mute);font-size:14px}
 .off{opacity:.55}
 .acts{display:flex;gap:8px;margin-top:10px}.acts button{flex:1;padding:8px}
-.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-bottom:6px}
+.code{color:#c8102e;font-weight:700}
+#list{padding-bottom:90px}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 4px 14px rgba(0,0,0,.3);padding:12px 24px;border-radius:30px}
 .hide{display:none}
 </style>
 </head>
@@ -58,8 +61,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
 
   <section id="app" class="hide">
     <div class="bar">
-      <input id="q" type="search" placeholder="Search product, brand, bike or code">
-      <button class="gold" id="add">Add product</button>
+      <input id="q" type="search" placeholder="Search by name, brand, bike or code" autocomplete="off">
     </div>
     <p class="msg" id="amsg"></p>
 
@@ -94,6 +96,7 @@ input:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:1p
     <div id="list"></div>
   </section>
 </main>
+<button class="gold fab hide" id="add">+ Add product</button>
 
 <script>
 const URL_ = "https://lufuzurdhhqwaeoxdaks.supabase.co";
@@ -122,6 +125,7 @@ function show(loggedIn){
   $("out").classList.toggle("hide",!loggedIn);
   $("pub").classList.toggle("hide",!loggedIn);
   $("dash").classList.toggle("hide",!loggedIn);
+  $("add").classList.toggle("hide",!loggedIn);
 }
 function expired(){
   token=""; try{sessionStorage.removeItem("tok")}catch(e){}
@@ -147,20 +151,30 @@ async function load(){
   products = d.products||[]; render();
 }
 function render(){
-  const q=$("q").value.trim().toLowerCase();
-  const rows = products.filter(p=>!q||[p.brand,p.name,p.code,(p.bikes||[]).join(" ")].join(" ").toLowerCase().includes(q));
-  if(!rows.length){ $("list").innerHTML='<div class="card sub">'+(products.length?"No product matches your search.":"No products yet. Tap Add product to start.")+'</div>'; return; }
+  const raw=$("q").value.trim(), q=raw.toLowerCase();
+  const rows = products.filter(p=>!q||[p.brand,p.name,p.code,p.id,(p.bikes||[]).join(" ")].join(" ").toLowerCase().includes(q));
+  if(!rows.length){
+    $("list").innerHTML='<div class="card sub">'+(products.length?"No match found.":"No products yet. Tap Add product to start.")+
+      (raw?'<div class="acts"><button class="gold" data-addq="1">+ Add "'+esc(raw)+'"</button></div>':'')+'</div>';
+    return;
+  }
   $("list").innerHTML = rows.map(p=>{
     const price=[p.price_usd!=null&&p.price_usd!==""?p.price_usd+" USD":"",p.price_lrd!=null&&p.price_lrd!==""?p.price_lrd+" LRD":""].filter(Boolean).join(" / ")||"No price";
     const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="" onerror="this.style.visibility=\'hidden\'">':'<div class="ph"></div>';
     const confirm = delId===p.id ? '<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep it</button></div>' :
       (openId===p.id ? '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>' : '');
-    return '<div class="card '+(p.active?'':'off')+'"><div class="item" data-id="'+p.id+'">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+(p.code?esc(p.code)+' &middot; ':'')+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
+    return '<div class="card '+(p.active?'':'off')+'"><div class="item" data-id="'+p.id+'">'+img+'<div class="t"><b>'+esc(p.brand||"No brand")+" "+esc(p.name)+'</b><span class="sub">'+(p.code?'<span class="code">'+esc(p.code)+'</span> &middot; ':'')+esc((p.bikes||[]).join(", ")||"No bike")+' &middot; '+esc(price)+'</span>'+(p.active?'':'<span class="sub"> &middot; Hidden</span>')+'</div></div>'+confirm+'</div>';
   }).join("");
 }
 $("q").oninput=render;
 $("list").onclick = async e => {
   const t=e.target;
+  if(t.dataset.addq){
+    const raw=$("q").value.trim();
+    openForm(null);
+    if(/^[A-Za-z0-9]{1,4}-\d+$/.test(raw)) $("fcode").value=raw.toUpperCase(); else $("fname").value=raw;
+    return;
+  }
   const it=t.closest(".item");
   if(it && !t.closest("button")){
     const id=+it.dataset.id; delId=null;
@@ -225,10 +239,12 @@ function openForm(p){
   $("fimg").value=p?.image_url||""; setPrev(p?.image_url||""); $("fup").className="sub"; $("fup").textContent="Choose a photo from your phone. It is made smaller and uploaded automatically."; $("fusd").value=p?.price_usd??""; $("flrd").value=p?.price_lrd??"";
   $("fcode").value=p?.code||""; $("factive").checked=p?p.active:true;
   $("fmsg").textContent=""; $("formCard").classList.remove("hide");
+  $("add").classList.add("hide");
   $("formCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function closeForm(){ $("formCard").classList.add("hide"); $("add").classList.remove("hide"); }
 $("add").onclick=()=>openForm(null);
-$("cancel").onclick=()=>$("formCard").classList.add("hide");
+$("cancel").onclick=closeForm;
 $("save").onclick = async () => {
   const name=$("fname").value.trim();
   if(!name){$("fmsg").className="msg err";$("fmsg").textContent="Enter the product name.";return;}
@@ -247,7 +263,7 @@ $("save").onclick = async () => {
     p_image_url:$("fimg").value,p_price_usd:num($("fusd").value),p_price_lrd:num($("flrd").value),
     p_code:code,p_active:$("factive").checked});
   if(!d.ok){ if((d.error||"").toLowerCase().includes("log in")) return expired(); $("fmsg").className="msg err"; const em=(d.error||"").toLowerCase(); $("fmsg").textContent=(em.includes("duplicate")||em.includes("unique")||em.includes("already"))?"Code "+code+" is already used. Choose another code.":(d.error||"Could not save."); return; }
-  $("formCard").classList.add("hide");
+  closeForm();
   $("amsg").className="msg ok"; $("amsg").textContent="Product saved."; load();
 };
 
