@@ -11,64 +11,143 @@ button.gold{background:var(--gold);color:#1b1b1b}button.red{background:var(--red
 header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
 main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
 label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
-input:focus,button:focus-visible{outline:3px solid var(--gold)}.bar{display:flex;gap:10px;margin-bottom:12px}.bar input{flex:1}
+input:focus,button:focus-visible{outline:3px solid var(--gold)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin-bottom:6px}
 .sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.code{color:#c8102e;font-weight:700}
 .item{cursor:pointer}.item b{display:block}.acts{display:flex;gap:8px;margin-top:10px}.acts button,.acts a.btn{flex:1;padding:8px;text-align:center}
+#list{padding-bottom:90px}
+.fabs{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;gap:10px;justify-content:center;padding:0 16px}
+.fabs button{box-shadow:0 4px 14px rgba(0,0,0,.3);border-radius:30px;padding:12px 20px}
+.crow{display:grid;grid-template-columns:1fr 1.4fr auto;gap:6px;margin-bottom:6px}
+.cl{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.cl .who{flex:1 1 100%}.cl a.btn,.cl button{flex:1;padding:8px;text-align:center}
+.pick label{display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0}.pick input{width:auto}
 </style></head><body>
 <header><h1 id="ttl">People</h1><a class="btn" href="dashboard.html">Dashboard</a></header>
 <main>
 <div id="nolog" class="card hide">Please log in first on <a href="admin.html">admin.html</a>, then come back here.</div>
 <section id="app" class="hide">
-<div class="bar"><input id="q" type="search" placeholder="Search name, ID, WhatsApp or location"><button class="gold" id="add">Add</button></div>
+<div class="bar"><input id="q" type="search" placeholder="Search name, ID, company, number or location" autocomplete="off"></div>
 <p class="msg" id="amsg"></p>
+
 <div id="formCard" class="card hide"><h2 id="ftitle"></h2>
-<label for="fn">Name</label><input id="fn" type="text">
-<label for="fw">WhatsApp number</label><input id="fw" type="text" inputmode="tel" placeholder="0770000000">
+<label for="fco">Company name (optional)</label><input id="fco" type="text">
+<label for="fn">Contact person name</label><input id="fn" type="text">
+<label>Contacts (up to 3)</label><div id="fcs"></div>
+<button type="button" id="addc">+ Add another contact</button>
 <label for="fl">Location</label><input id="fl" type="text">
 <label for="fo">Notes</label><input id="fo" type="text">
 <div class="acts"><button class="gold" id="save">Save</button><button id="cancel">Cancel</button></div><p class="msg" id="fmsg"></p></div>
+
+<div id="impCard" class="card hide"><h2>Import contacts</h2>
+<p class="sub" id="impInfo"></p>
+<div class="acts"><button class="gold hide" id="impPick">Pick from my phone</button></div>
+<label for="impFile">Or choose a contact file (.vcf) exported from your phone</label>
+<input id="impFile" type="file" accept=".vcf,text/vcard,text/x-vcard">
+<div class="pick" id="impList"></div>
+<div class="acts"><button class="gold" id="impGo">Import selected</button><button id="impClose">Close</button></div>
+<p class="msg" id="impMsg"></p></div>
+
 <div id="list"></div></section></main>
+<div class="fabs hide" id="fabs"><button class="gold" id="add">+ Add</button><button id="imp">Import contacts</button></div>
 <script>
 const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
 const $=id=>document.getElementById(id);
-const type=new URLSearchParams(location.search).get("type")==="supplier"?"supplier":"customer";
-const W=type==="supplier"?"Supplier":"Customer";
-let token="",rows=[],editId=null,openId=null,delId=null;
+const tp=new URLSearchParams(location.search).get("type");
+const type=tp==="supplier"?"supplier":tp==="agent"?"agent":"customer";
+const W=type==="supplier"?"Supplier":type==="agent"?"Agent":"Customer";
+const MARK="[[3MV6]]";
+let token="",rows=[],editId=null,openId=null,delId=null,imp=[];
 try{token=sessionStorage.getItem("tok")||""}catch(e){}
 $("ttl").textContent=W+"s";document.title="3M & V6 "+W+"s";
 async function rpc(fn,args){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args)});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem. Check your internet."}}}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide")}
-function wa(n){let d=String(n||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
+const dig=s=>String(s||"").replace(/\D/g,"");
+function setFab(on){$("fabs").classList.toggle("hide",!on)}
+function nologin(){$("app").classList.add("hide");$("nolog").classList.remove("hide");setFab(false)}
+function wa(n){let d=dig(n);if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
+/* Company and extra contacts are kept inside the Notes field after a marker, so no database change is needed. */
+function dec(p){const n=p.notes||"",i=n.indexOf(MARK);let note=n,meta={};
+ if(i>=0){note=n.slice(0,i).trim();try{meta=JSON.parse(n.slice(i+MARK.length))}catch(e){}}
+ let cs=Array.isArray(meta.c)?meta.c.filter(c=>c&&c.n):[];
+ if(p.whatsapp&&!cs.some(c=>dig(c.n)===dig(p.whatsapp)))cs.unshift({l:"",n:p.whatsapp});
+ return{co:meta.co||"",note:note,cs:cs}}
+function enc(co,note,cs){if(!co&&cs.length<=1&&!(cs[0]&&cs[0].l))return note||"";
+ return (note?note+"\n":"")+MARK+JSON.stringify({co:co,c:cs})}
 async function load(){const d=await rpc("admin_list_people",{p_token:token,p_kind:type});
  if(!d.ok){if((d.error||"").toLowerCase().includes("log in"))return nologin();$("amsg").className="msg err";$("amsg").textContent=d.error;return}
- rows=d.people||[];render()}
-function render(){const q=$("q").value.trim().toLowerCase();
- const r=rows.filter(p=>!q||[p.code,p.name,p.whatsapp,p.location].join(" ").toLowerCase().includes(q));
- if(!r.length){$("list").innerHTML='<div class="card sub">'+(rows.length?"No match.":"No "+type+"s yet. Tap Add.")+'</div>';return}
- $("list").innerHTML=r.map(p=>{let m="";
+ rows=(d.people||[]).map(p=>{p._d=dec(p);return p});render()}
+function render(){const raw=$("q").value.trim(),q=raw.toLowerCase();
+ const r=rows.filter(p=>!q||[p.code,p.name,p.location,p._d.co,p._d.cs.map(c=>c.n+" "+dig(c.n)+" "+c.l).join(" ")].join(" ").toLowerCase().includes(q));
+ if(!r.length){$("list").innerHTML='<div class="card sub">'+(rows.length?"No match found.":"No "+type+"s yet. Tap Add.")+(raw?'<div class="acts"><button class="gold" data-addq="1">+ Add "'+esc(raw)+'"</button></div>':'')+'</div>';return}
+ $("list").innerHTML=r.map(p=>{const d=p._d;let m="";
   if(delId===p.id)m='<div class="acts"><button class="red" data-yes="'+p.id+'">Yes, delete</button><button data-no="1">Keep</button></div>';
-  else if(openId===p.id)m='<label>Send WhatsApp message</label><input id="msg" type="text" placeholder="Type your message"><div class="acts"><button class="gold" data-wa="'+p.id+'">Send</button><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>'+(type==="customer"?'<div class="acts"><a class="btn" href="finance.html?c='+p.id+'#customer">Past invoices</a><a class="btn" href="finance.html?c='+p.id+'#invoice">New invoice</a><a class="btn" href="finance.html?c='+p.id+'#unpaid">Unpaid &amp; payment</a></div>':'<div class="acts"><a class="btn" href="finance.html?s='+p.id+'#supplier">Bills &amp; balance</a><a class="btn" href="finance.html?s='+p.id+'#bill">Enter bill</a></div>');
-  return '<div class="card"><div class="item" data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.code)+' &middot; '+esc(p.whatsapp||"No WhatsApp")+' &middot; '+esc(p.location||"No location")+'</span></div>'+m+'</div>'}).join("")}
+  else if(openId===p.id){
+   m='<label>WhatsApp message (optional)</label><input id="msg" type="text" placeholder="Type your message">'+
+    (d.cs.length?d.cs.map((c,i)=>'<div class="cl"><span class="who">'+(c.l?'<b>'+esc(c.l)+'</b> ':'')+esc(c.n)+'</span><a class="btn" href="tel:'+esc(String(c.n).replace(/[^\d+]/g,""))+'">Call</a><button class="gold" data-wa="'+p.id+':'+i+'">WhatsApp</button></div>').join(""):'<p class="sub">No number saved.</p>')+
+    '<div class="acts"><button data-edit="'+p.id+'">Edit</button><button data-del="'+p.id+'">Delete</button></div>'+
+    (type==="customer"?'<div class="acts"><a class="btn" href="finance.html?c='+p.id+'#customer">Past invoices</a><a class="btn" href="finance.html?c='+p.id+'#invoice">New invoice</a><a class="btn" href="finance.html?c='+p.id+'#unpaid">Unpaid &amp; payment</a></div>':type==="supplier"?'<div class="acts"><a class="btn" href="finance.html?s='+p.id+'#supplier">Bills &amp; balance</a><a class="btn" href="finance.html?s='+p.id+'#bill">Enter bill</a></div>':'')}
+  return '<div class="card"><div class="item" data-id="'+p.id+'"><b>'+esc(d.co||p.name)+'</b><span class="sub"><span class="code">'+esc(p.code)+'</span> &middot; '+(d.co&&p.name?esc(p.name)+' &middot; ':'')+esc(d.cs[0]?d.cs[0].n:"No number")+(d.cs.length>1?' +'+(d.cs.length-1):'')+' &middot; '+esc(p.location||"No location")+'</span></div>'+m+'</div>'}).join("")}
 $("q").oninput=render;
 $("list").onclick=async e=>{const t=e.target,it=t.closest(".item");
+ if(t.dataset.addq){const raw=$("q").value.trim();openForm(null,/^[+\d][\d\s\-()+]{5,}$/.test(raw)?{num:raw}:{name:raw});return}
  if(it&&!t.closest("button")){const id=+it.dataset.id;delId=null;openId=openId===id?null:id;render();return}
  if(t.dataset.edit)openForm(rows.find(p=>p.id==t.dataset.edit));
  if(t.dataset.del){delId=+t.dataset.del;render()}
  if(t.dataset.no){delId=null;render()}
- if(t.dataset.wa){const p=rows.find(x=>x.id==t.dataset.wa);if(!p.whatsapp){$("amsg").className="msg err";$("amsg").textContent="No WhatsApp number saved.";return}
-  window.open("https://wa.me/"+wa(p.whatsapp)+"?text="+encodeURIComponent($("msg").value),"_blank")}
+ if(t.dataset.wa){const a=t.dataset.wa.split(":"),p=rows.find(x=>x.id==a[0]),c=p&&p._d.cs[+a[1]];if(!c)return;
+  const m=$("msg")?$("msg").value:"";window.open("https://wa.me/"+wa(c.n)+(m?"?text="+encodeURIComponent(m):""),"_blank")}
  if(t.dataset.yes){const d=await rpc("admin_delete_person",{p_token:token,p_id:+t.dataset.yes,p_kind:type});delId=null;
   if(!d.ok){$("amsg").className="msg err";$("amsg").textContent=d.error;render();return}
   $("amsg").className="msg ok";$("amsg").textContent=W+" deleted.";openId=null;load()}};
-function openForm(p){editId=p?p.id:null;$("ftitle").textContent=(p?"Edit ":"Add ")+W.toLowerCase();
- $("fn").value=p?.name||"";$("fw").value=p?.whatsapp||"";$("fl").value=p?.location||"";$("fo").value=p?.notes||"";
- $("fmsg").textContent="";$("formCard").classList.remove("hide");$("formCard").scrollIntoView({behavior:"smooth"})}
-$("add").onclick=()=>openForm(null);$("cancel").onclick=()=>$("formCard").classList.add("hide");
-$("save").onclick=async()=>{if(!$("fn").value.trim()){$("fmsg").className="msg err";$("fmsg").textContent="Enter the name.";return}
+
+function crow(l,n){return '<div class="crow"><input class="cl_l" type="text" placeholder="Label (Owner)" value="'+esc(l)+'"><input class="cl_n" type="text" inputmode="tel" placeholder="0770000000" value="'+esc(n)+'"><button type="button" data-rm="1" aria-label="Remove contact">&times;</button></div>'}
+function openForm(p,pre){editId=p?p.id:null;pre=pre||{};$("ftitle").textContent=(p?"Edit ":"Add ")+W.toLowerCase();
+ const d=p?p._d:{co:"",note:"",cs:[]};
+ $("fco").value=d.co||"";$("fn").value=p?p.name||"":pre.name||"";$("fl").value=p?.location||"";$("fo").value=d.note||"";
+ const cs=d.cs.length?d.cs.slice(0,3):[{l:"",n:pre.num||""}];
+ $("fcs").innerHTML=cs.map(c=>crow(c.l,c.n)).join("");
+ $("fmsg").textContent="";$("formCard").classList.remove("hide");$("impCard").classList.add("hide");setFab(false);$("formCard").scrollIntoView({behavior:"smooth"})}
+function closeForm(){$("formCard").classList.add("hide");setFab(true)}
+$("fcs").onclick=e=>{const b=e.target.closest("[data-rm]");if(b)b.closest(".crow").remove()};
+$("addc").onclick=()=>{if($("fcs").children.length>=3){$("fmsg").className="msg err";$("fmsg").textContent="Three contacts is the maximum.";return}$("fcs").insertAdjacentHTML("beforeend",crow("",""))};
+$("add").onclick=()=>openForm(null);$("cancel").onclick=closeForm;
+$("save").onclick=async()=>{const co=$("fco").value.trim(),nm=$("fn").value.trim();
+ if(!nm&&!co){$("fmsg").className="msg err";$("fmsg").textContent="Enter a name or a company name.";return}
+ const cs=[...document.querySelectorAll("#fcs .crow")].map(r=>({l:r.querySelector(".cl_l").value.trim(),n:r.querySelector(".cl_n").value.trim()})).filter(c=>c.n);
  $("fmsg").className="msg";$("fmsg").textContent="Saving...";
- const d=await rpc("admin_save_person",{p_token:token,p_id:editId,p_kind:type,p_name:$("fn").value,p_whatsapp:$("fw").value,p_location:$("fl").value,p_notes:$("fo").value});
+ const d=await rpc("admin_save_person",{p_token:token,p_id:editId,p_kind:type,p_name:nm||co,p_whatsapp:cs[0]?cs[0].n:"",p_location:$("fl").value,p_notes:enc(co,$("fo").value.trim(),cs)});
  if(!d.ok){$("fmsg").className="msg err";$("fmsg").textContent=d.error||"Could not save.";return}
- $("formCard").classList.add("hide");$("amsg").className="msg ok";$("amsg").textContent=W+" saved.";load()};
-if(token){$("app").classList.remove("hide");load()}else nologin();
+ closeForm();$("amsg").className="msg ok";$("amsg").textContent=W+" saved.";load()};
+
+/* Import contacts: phone picker (where the browser allows it) or a .vcf file */
+function impMsg(t,bad){$("impMsg").className="msg "+(bad?"err":"ok");$("impMsg").textContent=t||""}
+function parseVcf(t){t=t.replace(/\r/g,"").replace(/\n[ \t]/g,"");const out=[];
+ t.split(/BEGIN:VCARD/i).slice(1).forEach(b=>{let name="",tels=[];
+  b.split("\n").forEach(l=>{if(/^(item\d+\.)?FN[:;]/i.test(l))name=l.slice(l.indexOf(":")+1).trim();
+   else if(/^(item\d+\.)?N[:;]/i.test(l)&&!name)name=l.slice(l.indexOf(":")+1).split(";").filter(Boolean).reverse().join(" ").trim();
+   else if(/^(item\d+\.)?TEL/i.test(l)){const v=l.slice(l.indexOf(":")+1).trim();if(v)tels.push(v)}});
+  if(name||tels.length)out.push({name:name,tels:tels})});return out}
+function setImp(list){const have=new Set();rows.forEach(p=>p._d.cs.forEach(c=>have.add(dig(c.n).slice(-8))));
+ imp=list.filter(c=>c.tels.length).map(c=>{const dup=c.tels.some(t=>have.has(dig(t).slice(-8)));return{name:c.name,tels:c.tels,dup:dup,on:!dup}});
+ renderImp();if(!imp.length)impMsg("No contacts with numbers were found.",1);else impMsg("")}
+function renderImp(){$("impList").innerHTML=imp.map((c,i)=>'<label><input type="checkbox" data-ic="'+i+'"'+(c.on?" checked":"")+'> <span>'+esc(c.name||c.tels[0])+' <span class="sub">'+esc(c.tels.join(", "))+(c.dup?" (already saved)":"")+'</span></span></label>').join("");
+ $("impGo").textContent="Import selected ("+imp.filter(c=>c.on).length+")"}
+$("impList").onchange=e=>{const i=e.target.dataset.ic;if(i!==undefined){imp[+i].on=e.target.checked;renderImp()}};
+$("imp").onclick=()=>{imp=[];renderImp();impMsg("");$("impInfo").textContent="Contacts are added to your list of "+type+"s. Numbers already saved are not added twice.";
+ $("impPick").classList.toggle("hide",!(navigator.contacts&&navigator.contacts.select));
+ $("formCard").classList.add("hide");$("impCard").classList.remove("hide");setFab(false);$("impCard").scrollIntoView({behavior:"smooth"})};
+$("impClose").onclick=()=>{$("impCard").classList.add("hide");setFab(true)};
+$("impPick").onclick=async()=>{try{const r=await navigator.contacts.select(["name","tel"],{multiple:true});
+ setImp(r.map(c=>({name:(c.name||[])[0]||"",tels:(c.tel||[]).map(x=>String(x).trim()).filter(Boolean)})))}catch(e){impMsg("Could not open your contacts. Use a contact file instead.",1)}};
+$("impFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setImp(parseVcf(await f.text()))}catch(x){impMsg("Could not read that file.",1)}e.target.value=""};
+$("impGo").onclick=async()=>{const sel=imp.filter(c=>c.on);if(!sel.length){impMsg("Tick at least one contact.",1);return}
+ $("impGo").disabled=true;let ok=0,fail=0;
+ for(const c of sel){impMsg("Importing "+(ok+fail+1)+" of "+sel.length+"...");
+  const cs=c.tels.slice(0,3).map(n=>({l:"",n:n}));
+  const d=await rpc("admin_save_person",{p_token:token,p_id:null,p_kind:type,p_name:c.name||c.tels[0],p_whatsapp:cs[0].n,p_location:"",p_notes:enc("","",cs)});
+  if(d.ok)ok++;else{fail++;if(/log in/i.test(d.error||"")){nologin();return}}}
+ $("impGo").disabled=false;imp=[];renderImp();impMsg("Imported "+ok+(fail?", "+fail+" failed":"")+".",fail>0);load()};
+
+if(token){$("app").classList.remove("hide");setFab(true);load()}else nologin();
 </script></body></html>
