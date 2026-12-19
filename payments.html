@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Payments</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1,h2{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold,.three button.on,.flt button.on{background:var(--gold);color:#1b1b1b;border-color:#1b1b1b}
+header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+input[type=radio]{width:auto;margin-top:4px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--gold)}
+.three{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}.three button{text-align:left;padding:14px}
+.flt{display:flex;gap:8px;overflow-x:auto;margin:10px 0}.flt button{flex:none;padding:7px 12px}
+.pick{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:10px;padding:10px;margin:0 0 6px;font-weight:500}
+.sub{color:var(--mute);font-size:14px}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.acts{display:flex;gap:8px;margin-top:10px}.acts>*{flex:1}.item{cursor:pointer}
+.num{color:#c8102e;font-weight:700}
+.badge{font-size:12px;font-weight:700;border:2px solid var(--line);border-radius:20px;padding:2px 8px;color:var(--mute)}
+.pay{border-top:1px solid var(--line);padding:10px 0}.pay:first-child{border-top:0}
+</style></head><body>
+<header><h1>Payments</h1><a class="btn" href="dashboard.html#finances">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="dashboard.html">dashboard.html</a>, then come back here.</div>
+<div id="app" class="hide">
+ <div class="three">
+  <button data-go="bill">1. Pay bills</button>
+  <button data-go="customer">2. Receive customer payment</button>
+  <button data-go="staff">3. Pay staff</button>
+ </div>
+ <p class="msg" id="m"></p>
+ <div id="form"></div>
+ <div class="card">
+  <h2>All payments</h2>
+  <div class="flt" id="fl">
+   <button data-f="all" class="on">All</button><button data-f="customer">Customers</button><button data-f="bill">Bills</button><button data-f="staff">Staff</button>
+  </div>
+  <input id="q" type="search" placeholder="Search name, invoice number or method">
+  <div id="pl"></div>
+ </div>
+</div>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);
+let token="",L={customers:[],suppliers:[],methods:[]},P=[],filt="all",open=null,edit=null,del=null,cust=null,acct=[],sup=null,billRows=[];
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const n2=x=>Number(x||0).toFixed(2);
+async function rpc(fn,a){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_token:token},a||{}))});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem. Check your internet."}}}
+function msg(t,e){$("m").className="msg "+(e?"err":"ok");$("m").textContent=t||""}
+function bad(d){if(d.ok)return false;if(/log in/i.test(d.error||"")){$("app").classList.add("hide");$("nolog").classList.remove("hide")}else msg(d.error||"Error",1);return true}
+const mopts=cur=>{const a=L.methods.slice();if(cur&&!a.includes(cur))a.push(cur);return a.map(x=>'<option'+(x===cur?" selected":"")+'>'+esc(x)+'</option>').join("")};
+const dl=(id,arr,f)=>'<datalist id="'+id+'">'+arr.map(x=>'<option value="'+esc(f(x))+'">').join("")+'</datalist>';
+const low=s=>String(s||"").trim().toLowerCase();
+
+/* find a person from the name box or the ID box */
+function matchPerson(list,name,code){
+ if(code){return{m:list.find(x=>low(x.code)===low(code))||null,amb:false}}
+ if(name){const ex=list.filter(x=>low(x.name)===low(name));if(ex.length===1)return{m:ex[0],amb:false};if(ex.length>1)return{m:null,amb:true};
+  const p=list.filter(x=>low(x.name).includes(low(name)));if(p.length===1&&low(name).length>=3)return{m:p[0],amb:false}}
+ return{m:null,amb:false}}
+
+/* ---------- Receive customer payment ---------- */
+function formCustomer(){
+ $("form").innerHTML='<div class="card"><h2>Receive customer payment</h2>'
+ +'<label>Customer name</label><input id="cn" list="cnl" autocomplete="off">'+dl("cnl",L.customers,c=>c.name)
+ +'<label>Customer ID</label><input id="ci" list="cil" autocomplete="off" placeholder="C-0001">'+dl("cil",L.customers,c=>c.code)
+ +'<div id="inv"></div>'
+ +'<label>Amount paid</label><input id="am" type="number" min="0" step="any" inputmode="decimal">'
+ +'<label>Payment method</label><select id="pm">'+mopts()+'</select>'
+ +'<label>Payment date</label><input id="pd" type="date" value="'+today()+'">'
+ +'<p><b id="bl">Balance at last: -</b></p>'
+ +'<div class="acts"><button class="gold" id="save">Save payment</button></div></div>';
+ $("cn").oninput=()=>pickCust(false);$("ci").oninput=()=>pickCust(true);
+ $("am").oninput=calc;$("inv").onchange=calc;
+ $("save").onclick=saveCust}
+async function pickCust(byCode){
+ const r=matchPerson(L.customers,byCode?"":$("cn").value,byCode?$("ci").value:"");
+ if(r.m){if(byCode)$("cn").value=r.m.name;else $("ci").value=r.m.code;if(cust&&cust.id===r.m.id)return;await loadAcct(r.m);return}
+ cust=null;acct=[];
+ const typed=byCode?$("ci").value.trim():$("cn").value.trim();
+ $("inv").innerHTML=typed?'<p class="msg err">'+(r.amb?"More than one customer has this name. Use the ID.":"No customer found with this name or ID.")+'</p>':"";calc()}
+async function loadAcct(c){cust=c;const d=await rpc("admin_customer_account",{p_customer_id:c.id});if(bad(d))return;acct=(d.rows||[]).filter(r=>Number(r.balance)>0.005);drawInv()}
+function drawInv(){
+ if(!acct.length){$("inv").innerHTML='<p class="msg err">No credit to pay against. This customer has no unpaid invoice. Change the name or ID.</p>';calc();return}
+ $("inv").innerHTML='<label>Unpaid invoices (choose one to take the payment from)</label>'+acct.map(r=>'<label class="pick"><input type="radio" name="iv" value="'+r.id+'"'+(acct.length===1?" checked":"")+'><span><b class="num">'+esc(r.number)+'</b><br><span class="sub">Total '+n2(r.total)+" &middot; Paid "+n2(r.paid)+' &middot; Balance <b>'+n2(r.balance)+" "+esc(r.currency)+'</b></span></span></label>').join("");calc()}
+function selInv(){const c=document.querySelector('input[name="iv"]:checked');return c?acct.find(x=>String(x.id)===c.value):null}
+function calc(){const el=$("bl");if(!el)return;const r=selInv(),a=+($("am")||{}).value||0;
+ if(!r){el.textContent="Balance at last: -";el.className="";return}
+ const left=Number(r.balance)-a;el.textContent="Balance at last: "+n2(left)+" "+r.currency+(left<-0.005?" (more than the balance)":"");el.className=left<-0.005?"err":""}
+async function saveCust(){const r=selInv(),a=+$("am").value;
+ if(!cust){msg("Choose a customer first.",1);return}
+ if(!acct.length){msg("No credit to pay against.",1);return}
+ if(!r){msg("Choose the invoice to take the payment from.",1);return}
+ if(!(a>0)){msg("Enter the amount paid.",1);return}
+ if(a>Number(r.balance)+0.005){msg("The amount is more than the balance of "+r.number+".",1);return}
+ const d=await rpc("admin_receive_payment",{p_invoice_id:r.id,p_amount:a,p_method:$("pm").value||null,p_date:$("pd").value||null});
+ if(bad(d))return;msg("Payment saved for "+r.number+".");$("am").value="";await loadAcct(cust);loadList()}
+
+/* ---------- Pay bills ---------- */
+async function formBill(){
+ const d=await rpc("admin_list_bills");if(bad(d))return;billRows=d.rows||[];
+ $("form").innerHTML='<div class="card"><h2>Pay bills</h2>'
+ +'<label>Supplier name</label><input id="sn" list="snl" autocomplete="off">'+dl("snl",L.suppliers,c=>c.name)
+ +'<label>Supplier ID</label><input id="si" list="sil" autocomplete="off" placeholder="D-001">'+dl("sil",L.suppliers,c=>c.code)
+ +'<div id="inv"></div>'
+ +'<label>Amount paid</label><input id="am" type="number" min="0" step="any" inputmode="decimal">'
+ +'<label>Payment method</label><select id="pm">'+mopts()+'</select>'
+ +'<label>Payment date</label><input id="pd" type="date" value="'+today()+'">'
+ +'<p><b id="bl">Balance at last: -</b></p>'
+ +'<div class="acts"><button class="gold" id="save">Save payment</button></div></div>';
+ $("sn").oninput=()=>pickSup(false);$("si").oninput=()=>pickSup(true);
+ $("am").oninput=calcB;$("inv").onchange=calcB;$("save").onclick=saveBill}
+function pickSup(byCode){
+ const r=matchPerson(L.suppliers,byCode?"":$("sn").value,byCode?$("si").value:"");
+ if(r.m){if(byCode)$("sn").value=r.m.name;else $("si").value=r.m.code;sup=r.m;drawBills();return}
+ sup=null;const typed=byCode?$("si").value.trim():$("sn").value.trim();
+ $("inv").innerHTML=typed?'<p class="msg err">'+(r.amb?"More than one supplier has this name. Use the ID.":"No supplier found with this name or ID.")+'</p>':"";calcB()}
+function supBills(){return billRows.filter(b=>sup&&low(b.who)===low(sup.name)&&Number(b.balance)>0.005)}
+function drawBills(){const a=supBills();
+ if(!a.length){$("inv").innerHTML='<p class="msg err">No unpaid bill for this supplier. Change the name or ID.</p>';calcB();return}
+ $("inv").innerHTML='<label>Unpaid bills (choose one)</label>'+a.map(r=>'<label class="pick"><input type="radio" name="iv" value="'+r.id+'"'+(a.length===1?" checked":"")+'><span><b class="num">Bill '+esc(r.id)+'</b> <span class="sub">'+esc(r.date||"")+'</span><br><span class="sub">Total '+n2(r.total)+" &middot; Paid "+n2(r.paid)+' &middot; Balance <b>'+n2(r.balance)+" "+esc(r.currency)+'</b></span></span></label>').join("");calcB()}
+function selBill(){const c=document.querySelector('input[name="iv"]:checked');return c?supBills().find(x=>String(x.id)===c.value):null}
+function calcB(){const el=$("bl");if(!el)return;const r=selBill(),a=+($("am")||{}).value||0;
+ if(!r){el.textContent="Balance at last: -";el.className="";return}
+ const left=Number(r.balance)-a;el.textContent="Balance at last: "+n2(left)+" "+r.currency+(left<-0.005?" (more than the balance)":"");el.className=left<-0.005?"err":""}
+async function saveBill(){const r=selBill(),a=+$("am").value;
+ if(!sup){msg("Choose a supplier first.",1);return}
+ if(!r){msg(supBills().length?"Choose the bill to pay.":"No unpaid bill for this supplier.",1);return}
+ if(!(a>0)){msg("Enter the amount paid.",1);return}
+ if(a>Number(r.balance)+0.005){msg("The amount is more than the balance of this bill.",1);return}
+ const d=await rpc("admin_make_bill_payment",{p_bill_id:r.id,p_amount:a,p_method:$("pm").value||null,p_date:$("pd").value||null});
+ if(bad(d))return;msg("Bill payment saved.");$("am").value="";await formBillKeep();loadList()}
+async function formBillKeep(){const d=await rpc("admin_list_bills");if(bad(d))return;billRows=d.rows||[];drawBills()}
+
+/* ---------- Pay staff ---------- */
+function formStaff(){
+ $("form").innerHTML='<div class="card"><h2>Pay staff</h2>'
+ +'<label>Staff name</label><input id="tn" type="text" autocomplete="off">'
+ +'<label>Staff ID</label><input id="tc" type="text" autocomplete="off" placeholder="S-002" autocapitalize="characters">'
+ +'<label>What is it for</label><select id="tt"><option>Salary</option><option>Commission</option><option>Advance</option><option>Bonus</option><option>Other</option></select>'
+ +'<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><div><label>Amount paid</label><input id="am" type="number" min="0" step="any" inputmode="decimal"></div><div><label>Currency</label><select id="tcur"><option>USD</option><option>LRD</option></select></div></div>'
+ +'<label>Payment method</label><select id="pm">'+mopts()+'</select>'
+ +'<label>Payment date</label><input id="pd" type="date" value="'+today()+'">'
+ +'<label>Note (optional)</label><input id="tn2" type="text">'
+ +'<div class="acts"><button class="gold" id="save">Save payment</button></div></div>';
+ $("save").onclick=async()=>{const a=+$("am").value;
+  if(!$("tn").value.trim()){msg("Enter the staff name.",1);return}
+  if(!(a>0)){msg("Enter the amount paid.",1);return}
+  const d=await rpc("admin_pay_staff",{p_code:$("tc").value.trim()||null,p_name:$("tn").value.trim(),p_type:$("tt").value,p_amount:a,p_currency:$("tcur").value,p_method:$("pm").value||null,p_date:$("pd").value||null,p_note:$("tn2").value.trim()||null});
+  if(bad(d))return;msg("Staff payment saved.");$("am").value="";$("tn2").value="";loadList()}}
+
+/* ---------- All payments list: edit and delete ---------- */
+async function loadList(){const d=await rpc("admin_list_payments");if(bad(d))return;P=d.rows||[];drawList()}
+function drawList(){
+ const q=low($("q").value),kn={customer:"Customer",bill:"Bill",staff:"Staff"};
+ const rows=P.filter(r=>(filt==="all"||r.kind===filt)&&(!q||low((r.who||"")+" "+(r.ref||"")+" "+(r.method||"")).includes(q)));
+ $("pl").innerHTML=rows.map(r=>{const k=r.kind+":"+r.id,o=open===k,e=edit===k;
+  return '<div class="pay"><div class="item" data-k="'+esc(k)+'"><b>'+esc(r.who||"")+'</b> <span class="badge">'+kn[r.kind]+'</span><br><span class="sub">'+(r.kind==="customer"?'<span class="num">'+esc(r.ref)+'</span>':esc(r.ref||""))+" &middot; <b>"+n2(r.amount)+" "+esc(r.currency||"")+"</b> &middot; "+esc(r.method||"")+" &middot; "+esc((r.paid_at||"").slice(0,10))+(r.by?" &middot; by staff #"+esc(r.by):"")+'</span></div>'
+  +(o&&!e?'<div class="acts"><button data-edit="'+esc(k)+'">Edit</button><button data-del="'+esc(k)+'">'+(del===k?"Tap again to delete":"Delete")+'</button></div>':'')
+  +(o&&e?'<label>Amount</label><input id="ea" type="number" min="0" step="any" inputmode="decimal" value="'+esc(r.amount)+'"><label>Method</label><select id="em">'+mopts(r.method)+'</select><label>Date</label><input id="ed" type="date" value="'+esc((r.paid_at||"").slice(0,10))+'"><div class="acts"><button class="gold" data-save="'+esc(k)+'">Save changes</button><button data-cancel="1">Cancel</button></div>':'')
+  +'</div>'}).join("")||'<p class="sub">No payments yet.</p>'}
+function show(){const h=(location.hash||"").slice(1);cust=null;acct=[];sup=null;msg("");
+ document.querySelectorAll(".three button").forEach(b=>b.classList.toggle("on",b.dataset.go===h));
+ if(h==="customer")formCustomer();else if(h==="bill")formBill();else if(h==="staff")formStaff();
+ else $("form").innerHTML='<div class="card sub">Choose one of the three options above, or edit a payment in the list below.</div>'}
+document.addEventListener("click",async e=>{const t=e.target;
+ const g=t.closest("[data-go]");if(g){location.hash=g.dataset.go;return}
+ const f=t.closest("[data-f]");if(f){filt=f.dataset.f;document.querySelectorAll("#fl button").forEach(b=>b.classList.toggle("on",b===f));open=edit=del=null;drawList();return}
+ const it=t.closest(".item");if(it){const k=it.dataset.k;open=open===k?null:k;edit=del=null;drawList();return}
+ if(t.dataset.edit){edit=t.dataset.edit;del=null;drawList();return}
+ if(t.dataset.cancel){edit=null;drawList();return}
+ if(t.dataset.save){const a=t.dataset.save.split(":"),amt=+$("ea").value;if(!(amt>0)){msg("Enter the amount.",1);return}
+  const d=await rpc("admin_update_payment",{p_kind:a[0],p_id:+a[1],p_amount:amt,p_method:$("em").value||null,p_date:$("ed").value||null});
+  if(bad(d))return;msg("Payment changed. The balance is updated.");edit=null;loadList();return}
+ if(t.dataset.del){if(del!==t.dataset.del){del=t.dataset.del;drawList();return}
+  const a=t.dataset.del.split(":"),d=await rpc("admin_delete_payment",{p_kind:a[0],p_id:+a[1]});
+  if(bad(d))return;msg("Payment deleted. The balance is updated.");open=edit=del=null;loadList();if(cust)loadAcct(cust);return}});
+$("q").oninput=drawList;
+window.addEventListener("hashchange",show);
+(async()=>{if(!token){$("nolog").classList.remove("hide");return}
+ const d=await rpc("admin_fin_lookups");if(!d.ok){$("nolog").classList.remove("hide");return}
+ L=d;L.customers=L.customers||[];L.suppliers=L.suppliers||[];L.methods=L.methods||[];
+ $("app").classList.remove("hide");show();loadList()})();
+</script></body></html>
