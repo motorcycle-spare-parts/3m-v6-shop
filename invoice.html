@@ -10,6 +10,7 @@ button.gold{background:var(--gold)}
 .opt{max-width:720px;margin:0 auto;padding:0 16px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .opt label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
 .opt select{font:600 15px system-ui;padding:8px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
+.opt p{grid-column:1/-1;margin:0}
 .sheet{max-width:720px;margin:0 auto 24px;background:#fff;color:#1b1b1b;border:1px solid var(--line);border-top:8px solid var(--red);padding:20px}
 h1{margin:0;font-size:24px}.top{display:flex;justify-content:space-between;gap:10px;border-bottom:3px solid var(--gold);padding-bottom:10px}
 table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
@@ -20,6 +21,10 @@ table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;bo
 .place-left .foot{flex-direction:row-reverse}.place-left .stamps{justify-content:flex-start}
 .place-center .foot{flex-direction:column;align-items:center;justify-content:center}.place-center .stamps{justify-content:center}
 .compact{padding:12px;font-size:14px}.compact h1{font-size:19px}.compact th,.compact td{padding:4px 3px}
+.half{max-width:520px;padding:14px;font-size:14px}.half h1{font-size:20px}.half th,.half td{padding:5px 3px}.half .qrbox{width:80px}.half .qrbox svg{width:74px;height:74px}
+.roll{max-width:302px;padding:10px;font-size:12px;border-top-width:5px}.roll h1{font-size:16px}.roll th,.roll td{padding:3px 2px}
+.roll .top{flex-direction:column}.roll .top>div{text-align:left!important}.roll .foot{flex-direction:column;align-items:center}.roll .stamps{justify-content:center;gap:8px}
+.roll .qrbox{width:70px}.roll .qrbox svg{width:64px;height:64px}.roll .tot{width:100%}
 .num{color:#c8102e;font-weight:700}
 .sub{color:var(--mute);font-size:14px}.err{color:var(--red);font-weight:600;padding:16px}.hide{display:none}
 @media print{body{background:#fff}.bar,.opt{display:none}.sheet{border:0;margin:0}}
@@ -29,30 +34,42 @@ table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;bo
 </head><body>
 <div class="bar" id="bar"><a class="btn" href="finance.html#invoices">Back</a><button class="gold" id="wa">Send on WhatsApp</button><button id="pdf">Save as PDF / Print</button><button id="cp">Copy text</button></div>
 <div class="opt hide" id="opt">
- <label>Invoice format<select id="oFmt"><option value="standard">Standard</option><option value="compact">Compact</option></select></label>
+ <label>Invoice format<select id="oFmt"><option value="standard">Standard (A4)</option><option value="compact">Compact</option><option value="half">Half page (A5)</option><option value="roll">Receipt roll (80mm)</option></select></label>
  <label>Stamp place<select id="oPlace"><option value="right">Right</option><option value="left">Left</option><option value="center">Center</option></select></label>
  <label>Stamp ink color<select id="oInk"><option value="auto">Automatic</option><option value="#1b4d9b">Blue</option><option value="#c8102e">Red</option><option value="#0a7a3b">Green</option><option value="#1b1b1b">Black</option></select></label>
+ <p class="sub" id="sv">A change here is saved for the whole shop, on every phone.</p>
 </div>
 <p class="err hide" id="e"></p><div class="sheet hide" id="s"></div>
 <script>
 const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
-const $=id=>document.getElementById(id);let token="",D=null,TXT="";
+const $=id=>document.getElementById(id);let token="",D=null,TXT="",OPT={fmt:"standard",place:"right",ink:"auto"};
 try{token=sessionStorage.getItem("tok")||""}catch(e){}
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const n=x=>Number(x||0),f=x=>n(x).toLocaleString(undefined,{maximumFractionDigits:2});
 function wa(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
 function qrsvg(link){try{const q=qrcode(0,"M");q.addData(link);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ""}}
 
-/* Invoice options: saved on this phone; shop settings (invoice_format, stamp_place, stamp_ink) are used as defaults */
+/* The format is the shop's choice (settings invoice_format, stamp_place, stamp_ink), saved for every phone */
 function loadOpt(S){
- let o={};try{o=JSON.parse(localStorage.getItem("invopt")||"{}")}catch(e){}
- return{fmt:o.fmt||S.invoice_format||"standard",place:o.place||S.stamp_place||"right",ink:o.ink||S.stamp_ink||"auto"};
+ const ok=["standard","compact","half","roll"];
+ return{fmt:ok.includes(S.invoice_format)?S.invoice_format:"standard",place:S.stamp_place||"right",ink:S.stamp_ink||"auto"};
 }
-function saveOpt(o){try{localStorage.setItem("invopt",JSON.stringify(o))}catch(e){}}
+async function saveShop(o){
+ const pairs=[["invoice_format",o.fmt],["stamp_place",o.place],["stamp_ink",o.ink]];
+ for(const p of pairs){
+  try{const r=await fetch(URL_+"/rest/v1/rpc/admin_save_setting",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_key:p[0],p_value:p[1]})});const d=await r.json();
+   if(d&&d.ok===false)return d.error||"Could not save.";if(d&&d.message&&d.ok===undefined)return d.message}catch(e){return "Connection problem."}
+ }
+ return "";
+}
+function pageStyle(fmt){
+ let pg=$("pg");if(!pg){pg=document.createElement("style");pg.id="pg";document.head.appendChild(pg)}
+ pg.textContent=fmt==="roll"?"@page{size:80mm auto;margin:3mm}":fmt==="half"?"@page{size:A5;margin:8mm}":"@page{size:A4;margin:12mm}";
+}
 
 function draw(){
  const d=D,i=d.invoice,c=d.customer||{},t=d.totals||{},S=d.settings||{},cu=i.currency||"";
- const O=loadOpt(S);
+ const O=OPT;
  const shop=S.shop_name||"3M & V6 Shop for Liberia",tag=S.shop_tagline||"Motorcycle Spare Parts Dealer";
  const wk=Object.keys(S).find(k=>/order.*whats|whatsapp/i.test(k)),phone=wk?S[wk]:"";
  const link=S.shop_url||(location.origin+"/");
@@ -62,13 +79,15 @@ function draw(){
  const gs=i.goods_status,gsLine=(gs==="collected"||gs==="not_collected")?'<div style="margin-top:14px;font-weight:800;font-size:18px">'+(gs==="collected"?"Goods collected":"Goods not collected")+'</div>':"";
  const qr=qrsvg(link);
  const sh=$("s");
- sh.className="sheet"+(O.fmt==="compact"?" compact":"")+(O.place==="left"?" place-left":O.place==="center"?" place-center":"");
- sh.innerHTML='<div class="top"><div style="display:flex;gap:10px;align-items:center">'+(S.shop_logo_url?'<img src="'+esc(S.shop_logo_url)+'" alt="" style="height:60px;width:60px;object-fit:contain">':'')+'<div><h1>'+esc(shop)+'</h1><div class="sub">'+esc(tag)+'</div>'+(phone?'<div>WhatsApp: '+esc(phone)+'</div>':'')+'</div></div><div style="text-align:right"><b>INVOICE</b><div class="num">'+esc(i.number)+'</div><div class="sub">'+esc((i.created_at||"").slice(0,10))+'</div></div></div>'
+ sh.className="sheet"+(O.fmt==="compact"?" compact":O.fmt==="half"?" half":O.fmt==="roll"?" roll":"")+(O.place==="left"?" place-left":O.place==="center"?" place-center":"");
+ pageStyle(O.fmt);
+ const stampSize=O.fmt==="roll"?90:O.fmt==="standard"?130:110;
+ sh.innerHTML='<div class="top"><div style="display:flex;gap:10px;align-items:center">'+(S.shop_logo_url?'<img src="'+esc(S.shop_logo_url)+'" alt="" style="height:'+(O.fmt==="roll"?40:60)+'px;width:'+(O.fmt==="roll"?40:60)+'px;object-fit:contain">':'')+'<div><h1>'+esc(shop)+'</h1><div class="sub">'+esc(tag)+'</div>'+(phone?'<div>WhatsApp: '+esc(phone)+'</div>':'')+'</div></div><div style="text-align:right"><b>INVOICE</b><div class="num">'+esc(i.number)+'</div><div class="sub">'+esc((i.created_at||"").slice(0,10))+'</div></div></div>'
   +'<p><b>'+esc(c.name||"")+'</b><br><span class="sub"><span class="num">'+esc(c.code||"")+'</span> &middot; '+esc(c.whatsapp||"")+' &middot; '+esc(c.location||"")+'</span></p>'
   +'<table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>'+rows.map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+f(r[1])+'</td><td>'+f(r[2])+'</td><td>'+f(r[3])+'</td></tr>').join("")+'</table>'
   +'<div class="tot"><div><span>Subtotal</span><span>'+f(sub)+' '+esc(cu)+'</span></div>'+(dis>0?'<div><span>Discount</span><span>-'+f(dis)+'</span></div>':'')+(fee>0?'<div><span>'+esc(i.other_fee_note||"Other fee")+'</span><span>'+f(fee)+'</span></div>':'')
   +'<div class="b"><span>Total</span><span>'+f(total)+' '+esc(cu)+'</span></div><div><span>Paid</span><span>'+f(paid)+'</span></div><div class="b"><span>Balance</span><span>'+f(bal)+' '+esc(cu)+'</span></div></div>'
-  +'<div class="foot">'+(qr?'<div class="qrbox">'+qr+'Scan to visit our shop</div>':'<div></div>')+'<div class="stamps">'+(typeof officeStamp==="function"?officeStamp(col1,130):"")+'</div></div>'+(S.admin_signature_url?'<div style="text-align:right;margin-top:10px"><img src="'+esc(S.admin_signature_url)+'" alt="" style="height:60px;display:block;margin-left:auto"><div class="sub" style="border-top:1px solid #1b1b1b;display:inline-block;padding-top:2px;min-width:170px;text-align:center">Authorised signature</div></div>':'')+gsLine;
+  +'<div class="foot">'+(qr?'<div class="qrbox">'+qr+'Scan to visit our shop</div>':'<div></div>')+'<div class="stamps">'+(typeof officeStamp==="function"?officeStamp(col1,stampSize):"")+'</div></div>'+(S.admin_signature_url?'<div style="text-align:right;margin-top:10px"><img src="'+esc(S.admin_signature_url)+'" alt="" style="height:'+(O.fmt==="roll"?40:60)+'px;display:block;margin-left:auto"><div class="sub" style="border-top:1px solid #1b1b1b;display:inline-block;padding-top:2px;min-width:170px;text-align:center">Authorised signature</div></div>':'')+gsLine;
  TXT=shop+"\nInvoice "+i.number+" ("+(i.created_at||"").slice(0,10)+")\nCustomer: "+(c.name||"")+"\n\n"+rows.map(r=>r[0]+": "+f(r[1])+" x "+f(r[2])+" = "+f(r[3])).join("\n")+"\n\n"+(dis>0?"Discount: -"+f(dis)+"\n":"")+(fee>0?(i.other_fee_note||"Other fee")+": "+f(fee)+"\n":"")+"Total: "+f(total)+" "+cu+"\nPaid: "+f(paid)+"\nBalance: "+f(bal)+" "+cu+(gs==="collected"?"\nGoods collected":gs==="not_collected"?"\nGoods not collected":"")+(phone?"\nWhatsApp: "+phone:"")+"\nShop: "+link;
  $("wa").onclick=()=>window.open("https://wa.me/"+(c.whatsapp?wa(c.whatsapp):"")+"?text="+encodeURIComponent(TXT),"_blank");
  $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(TXT);$("cp").textContent="Copied"}catch(e){$("cp").textContent="Could not copy"}};
@@ -76,13 +95,16 @@ function draw(){
 
 async function go(){
  const num=new URLSearchParams(location.search).get("n");
- if(!token||!num){$("e").textContent="Please log in on admin.html first, then open the invoice from Finances > Invoices.";$("e").classList.remove("hide");return}
+ if(!token||!num){$("e").textContent="Please log in on dashboard.html first, then open the invoice from Finances > Invoices.";$("e").classList.remove("hide");return}
  let d;try{const r=await fetch(URL_+"/rest/v1/rpc/admin_get_invoice",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_number:num})});d=await r.json()}catch(e){d={ok:false,error:"Connection problem."}}
  if(!d.ok){$("e").textContent=d.error||"Could not open the invoice.";$("e").classList.remove("hide");return}
+ d.settings=d.settings||{};
+ try{const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(invoice_format,stamp_place,stamp_ink)",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();if(Array.isArray(a))a.forEach(x=>{if(x.value)d.settings[x.key]=x.value})}catch(e){}
  D=d;
- const O=loadOpt(d.settings||{});
- $("oFmt").value=O.fmt;$("oPlace").value=O.place;$("oInk").value=O.ink;
- const upd=()=>{saveOpt({fmt:$("oFmt").value,place:$("oPlace").value,ink:$("oInk").value});draw()};
+ OPT=loadOpt(d.settings);
+ $("oFmt").value=OPT.fmt;$("oPlace").value=OPT.place;$("oInk").value=OPT.ink;
+ const upd=async()=>{OPT={fmt:$("oFmt").value,place:$("oPlace").value,ink:$("oInk").value};draw();
+  $("sv").textContent="Saving...";const er=await saveShop(OPT);$("sv").textContent=er?"Could not save for the whole shop: "+er:"Saved for the whole shop."};
  ["oFmt","oPlace","oInk"].forEach(id=>$(id).onchange=upd);
  $("opt").classList.remove("hide");
  draw();
