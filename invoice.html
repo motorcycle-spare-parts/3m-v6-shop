@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0}th,td{padding:8px 4px;bo
  <label>Invoice format<select id="oFmt"><option value="standard">Standard (A4)</option><option value="compact">Compact</option><option value="half">Half page (A5)</option><option value="roll">Receipt roll (80mm)</option></select></label>
  <label>Stamp place<select id="oPlace"><option value="right">Right</option><option value="left">Left</option><option value="center">Center</option></select></label>
  <label>Stamp ink color<select id="oInk"><option value="auto">Automatic</option><option value="#1b4d9b">Blue</option><option value="#c8102e">Red</option><option value="#0a7a3b">Green</option><option value="#1b1b1b">Black</option></select></label>
- <p class="sub" id="sv">A change here is saved for the whole shop, on every phone.</p>
+ <p class="sub" id="sv">A change here applies to this invoice only. The shop default is set in Finances, Document format.</p>
 </div>
 <p class="err hide" id="e"></p><div class="sheet hide" id="s"></div>
 <script>
@@ -49,17 +49,14 @@ const n=x=>Number(x||0),f=x=>n(x).toLocaleString(undefined,{maximumFractionDigit
 function wa(v){let d=String(v||"").replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(2);else if(d.startsWith("0"))d="231"+d.slice(1);else if(d.length<=9)d="231"+d;return d}
 function qrsvg(link){try{const q=qrcode(0,"M");q.addData(link);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch(e){return ""}}
 
-/* The format is the shop's choice (settings invoice_format, stamp_place, stamp_ink), saved for every phone */
+/* Shop default: settings invoice_format, stamp_place, stamp_ink. One invoice can override it: setting invfmt_<number> = format|place|ink */
 function loadOpt(S){
  const ok=["standard","compact","half","roll"];
  return{fmt:ok.includes(S.invoice_format)?S.invoice_format:"standard",place:S.stamp_place||"right",ink:S.stamp_ink||"auto"};
 }
-async function saveShop(o){
- const pairs=[["invoice_format",o.fmt],["stamp_place",o.place],["stamp_ink",o.ink]];
- for(const p of pairs){
-  try{const r=await fetch(URL_+"/rest/v1/rpc/admin_save_setting",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_key:p[0],p_value:p[1]})});const d=await r.json();
-   if(d&&d.ok===false)return d.error||"Could not save.";if(d&&d.message&&d.ok===undefined)return d.message}catch(e){return "Connection problem."}
- }
+async function saveInv(num,o){
+ try{const r=await fetch(URL_+"/rest/v1/rpc/admin_save_setting",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:token,p_key:"invfmt_"+num,p_value:[o.fmt,o.place,o.ink].join("|")})});const d=await r.json();
+  if(d&&d.ok===false)return d.error||"Could not save.";if(d&&d.message&&d.ok===undefined)return d.message}catch(e){return "Connection problem."}
  return "";
 }
 function pageStyle(fmt){
@@ -102,9 +99,11 @@ async function go(){
  try{const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(invoice_format,stamp_place,stamp_ink)",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();if(Array.isArray(a))a.forEach(x=>{if(x.value)d.settings[x.key]=x.value})}catch(e){}
  D=d;
  OPT=loadOpt(d.settings);
+ try{const r=await fetch(URL_+"/rest/v1/settings?select=value&key=eq."+encodeURIComponent("invfmt_"+num),{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();const q=((a&&a[0]&&a[0].value)||"").split("|");
+  if(["standard","compact","half","roll"].includes(q[0]))OPT.fmt=q[0];if(q[1])OPT.place=q[1];if(q[2])OPT.ink=q[2]}catch(e){}
  $("oFmt").value=OPT.fmt;$("oPlace").value=OPT.place;$("oInk").value=OPT.ink;
  const upd=async()=>{OPT={fmt:$("oFmt").value,place:$("oPlace").value,ink:$("oInk").value};draw();
-  $("sv").textContent="Saving...";const er=await saveShop(OPT);$("sv").textContent=er?"Could not save for the whole shop: "+er:"Saved for the whole shop."};
+  $("sv").textContent="Saving...";const er=await saveInv(num,OPT);$("sv").textContent=er?"Could not save: "+er:"Saved for this invoice."};
  ["oFmt","oPlace","oInk"].forEach(id=>$(id).onchange=upd);
  $("opt").classList.remove("hide");
  draw();
