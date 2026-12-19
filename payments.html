@@ -33,6 +33,7 @@ input:focus,select:focus,button:focus-visible{outline:3px solid var(--gold)}
   <button data-go="staff">3. Pay staff</button>
  </div>
  <p class="msg" id="m"></p>
+ <div id="after"></div>
  <div id="form"></div>
  <div class="card">
   <h2>All payments</h2>
@@ -101,7 +102,9 @@ async function saveCust(){const r=selInv(),a=+$("am").value;
  if(!(a>0)){msg("Enter the amount paid.",1);return}
  if(a>Number(r.balance)+0.005){msg("The amount is more than the balance of "+r.number+".",1);return}
  const d=await rpc("admin_receive_payment",{p_invoice_id:r.id,p_amount:a,p_method:$("pm").value||null,p_date:$("pd").value||null});
- if(bad(d))return;msg("Payment saved for "+r.number+".");$("am").value="";await loadAcct(cust);loadList()}
+ if(bad(d))return;const left=Number(r.balance)-a;msg("Payment saved for "+r.number+".");
+ $("after").innerHTML='<div class="card"><b>'+esc(r.number)+" new balance: "+n2(left)+" "+esc(r.currency)+(left<=0.005?" (fully paid)":"")+'</b><div class="acts"><a class="btn gold" href="invoice.html?n='+encodeURIComponent(r.number)+'">Send or save the updated invoice</a></div></div>';
+ $("am").value="";await loadAcct(cust);loadList()}
 
 /* ---------- Pay bills ---------- */
 async function formBill(){
@@ -163,10 +166,10 @@ function drawList(){
  const rows=P.filter(r=>(filt==="all"||r.kind===filt)&&(!q||low((r.who||"")+" "+(r.ref||"")+" "+(r.method||"")).includes(q)));
  $("pl").innerHTML=rows.map(r=>{const k=r.kind+":"+r.id,o=open===k,e=edit===k;
   return '<div class="pay"><div class="item" data-k="'+esc(k)+'"><b>'+esc(r.who||"")+'</b> <span class="badge">'+kn[r.kind]+'</span><br><span class="sub">'+(r.kind==="customer"?'<span class="num">'+esc(r.ref)+'</span>':esc(r.ref||""))+" &middot; <b>"+n2(r.amount)+" "+esc(r.currency||"")+"</b> &middot; "+esc(r.method||"")+" &middot; "+esc((r.paid_at||"").slice(0,10))+(r.by?" &middot; by staff #"+esc(r.by):"")+'</span></div>'
-  +(o&&!e?'<div class="acts"><button data-edit="'+esc(k)+'">Edit</button><button data-del="'+esc(k)+'">'+(del===k?"Tap again to delete":"Delete")+'</button></div>':'')
+  +(o&&!e?'<div class="acts"><button data-edit="'+esc(k)+'">Edit</button><button data-del="'+esc(k)+'">'+(del===k?"Tap again to delete":"Delete")+'</button></div>'+(r.kind==="customer"?'<div class="acts"><a class="btn" href="invoice.html?n='+encodeURIComponent(r.ref)+'">Send or save invoice</a></div>':''):'')
   +(o&&e?'<label>Amount</label><input id="ea" type="number" min="0" step="any" inputmode="decimal" value="'+esc(r.amount)+'"><label>Method</label><select id="em">'+mopts(r.method)+'</select><label>Date</label><input id="ed" type="date" value="'+esc((r.paid_at||"").slice(0,10))+'"><div class="acts"><button class="gold" data-save="'+esc(k)+'">Save changes</button><button data-cancel="1">Cancel</button></div>':'')
   +'</div>'}).join("")||'<p class="sub">No payments yet.</p>'}
-function show(){const h=(location.hash||"").slice(1);cust=null;acct=[];sup=null;msg("");
+function show(){const h=(location.hash||"").slice(1);cust=null;acct=[];sup=null;msg("");$("after").innerHTML="";
  document.querySelectorAll(".three button").forEach(b=>b.classList.toggle("on",b.dataset.go===h));
  if(h==="customer")formCustomer();else if(h==="bill")formBill();else if(h==="staff")formStaff();
  else $("form").innerHTML='<div class="card sub">Choose one of the three options above, or edit a payment in the list below.</div>'}
