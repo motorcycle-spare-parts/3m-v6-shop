@@ -166,7 +166,8 @@ function drawList(){
  const rows=P.filter(r=>(filt==="all"||r.kind===filt)&&(!q||low((r.who||"")+" "+(r.ref||"")+" "+(r.method||"")).includes(q)));
  $("pl").innerHTML=rows.map(r=>{const k=r.kind+":"+r.id,o=open===k,e=edit===k;
   return '<div class="pay"><div class="item" data-k="'+esc(k)+'"><b>'+esc(r.who||"")+'</b> <span class="badge">'+kn[r.kind]+'</span><br><span class="sub">'+(r.kind==="customer"?'<span class="num">'+esc(r.ref)+'</span>':esc(r.ref||""))+" &middot; <b>"+n2(r.amount)+" "+esc(r.currency||"")+"</b> &middot; "+esc(r.method||"")+" &middot; "+esc((r.paid_at||"").slice(0,10))+(r.by?" &middot; by staff #"+esc(r.by):"")+'</span></div>'
-  +(o&&!e?'<div class="acts"><button data-edit="'+esc(k)+'">Edit</button><button data-del="'+esc(k)+'">'+(del===k?"Tap again to delete":"Delete")+'</button></div>'+(r.kind==="customer"?'<div class="acts"><a class="btn" href="invoice.html?n='+encodeURIComponent(r.ref)+'">Send or save invoice</a></div>':''):'')
+  +(r.kind==="customer"?'<div class="acts"><a class="btn" href="invoice.html?n='+encodeURIComponent(r.ref)+'">Send or save invoice</a></div>':'')
+  +(o&&!e?'<div class="acts"><button data-edit="'+esc(k)+'">Edit</button><button data-del="'+esc(k)+'">'+(del===k?"Tap again to delete":"Delete")+'</button></div>':'')
   +(o&&e?'<label>Amount</label><input id="ea" type="number" min="0" step="any" inputmode="decimal" value="'+esc(r.amount)+'"><label>Method</label><select id="em">'+mopts(r.method)+'</select><label>Date</label><input id="ed" type="date" value="'+esc((r.paid_at||"").slice(0,10))+'"><div class="acts"><button class="gold" data-save="'+esc(k)+'">Save changes</button><button data-cancel="1">Cancel</button></div>':'')
   +'</div>'}).join("")||'<p class="sub">No payments yet.</p>'}
 function show(){const h=(location.hash||"").slice(1);cust=null;acct=[];sup=null;msg("");$("after").innerHTML="";
