@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>3M &amp; V6 Document format</title>
+<style>
+:root{--red:#c8102e;--gold:#f2b01e;--ink:#1b1b1b;--bg:#f4f4f2;--card:#fff;--line:#d9d9d4;--mute:#666}
+@media (prefers-color-scheme:dark){:root{--ink:#f2f2f0;--bg:#171819;--card:#232526;--line:#3a3d3f;--mute:#a5a8a8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+h1,h2{margin:0}header{background:var(--red);color:#fff;border-bottom:5px solid var(--gold);padding:14px 16px;display:flex;align-items:center;gap:10px}header h1{font-size:22px;flex:1}
+button,a.btn{font:600 15px system-ui;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.gold{background:var(--gold);color:#1b1b1b}header a.btn{border-color:#fff;background:transparent;color:#fff;padding:7px 11px}
+main{max-width:720px;margin:0 auto;padding:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:14px 0 4px}select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:11px}
+select:focus,button:focus-visible{outline:3px solid var(--gold)}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}.msg{font-weight:600}.err{color:var(--red)}.ok{color:#0a7a3b}.hide{display:none}
+.acts{display:flex;gap:8px;margin-top:16px}.acts>*{flex:1;text-align:center}
+</style></head><body>
+<header><h1>Document format</h1><a class="btn" href="dashboard.html#finances">Dashboard</a></header>
+<main>
+<div id="nolog" class="card hide">Please log in first on <a href="dashboard.html">dashboard.html</a>, then come back here.</div>
+<div id="app" class="card hide">
+ <h2>Invoice format</h2>
+ <p class="sub">Your choice is saved for the whole shop. Every invoice you open, send or print uses it, on every phone.</p>
+ <label for="f">Format</label>
+ <select id="f">
+  <option value="standard">Standard: full A4 page</option>
+  <option value="compact">Compact: A4 with smaller spacing</option>
+  <option value="half">Half page: A5</option>
+  <option value="roll">Receipt roll: narrow 80mm paper</option>
+ </select>
+ <label for="p">Stamp place</label>
+ <select id="p"><option value="right">Right</option><option value="left">Left</option><option value="center">Center</option></select>
+ <label for="i">Stamp ink color</label>
+ <select id="i"><option value="auto">Automatic</option><option value="#1b4d9b">Blue</option><option value="#c8102e">Red</option><option value="#0a7a3b">Green</option><option value="#1b1b1b">Black</option></select>
+ <p class="msg" id="m"></p>
+ <div class="acts"><button class="gold" id="save">Save format</button><a class="btn" href="finance.html#invoices">See an invoice</a></div>
+</div>
+</main>
+<script>
+const URL_="https://lufuzurdhhqwaeoxdaks.supabase.co",KEY="sb_publishable_uOKQppKDJ4NnHxxRsd6szQ_SCgXrq1d";
+const $=id=>document.getElementById(id);let token="";
+try{token=sessionStorage.getItem("tok")||""}catch(e){}
+async function rpc(fn,a){try{const r=await fetch(URL_+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(Object.assign({p_token:token},a||{}))});const d=await r.json();if(d&&d.message&&d.ok===undefined)return{ok:false,error:d.message};return d||{ok:false,error:"No answer."}}catch(e){return{ok:false,error:"Connection problem. Check your internet."}}}
+function msg(t,e){$("m").className="msg "+(e?"err":"ok");$("m").textContent=t||""}
+async function init(){
+ if(!token){$("nolog").classList.remove("hide");return}
+ const t=await rpc("admin_fin_lookups");if(!t.ok){$("nolog").classList.remove("hide");return}
+ try{const r=await fetch(URL_+"/rest/v1/settings?select=key,value&key=in.(invoice_format,stamp_place,stamp_ink)",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});const a=await r.json();
+  if(Array.isArray(a))a.forEach(x=>{if(!x.value)return;if(x.key==="invoice_format")$("f").value=x.value;if(x.key==="stamp_place")$("p").value=x.value;if(x.key==="stamp_ink")$("i").value=x.value})}catch(e){}
+ $("app").classList.remove("hide");
+}
+$("save").onclick=async()=>{msg("Saving...");
+ const pairs=[["invoice_format",$("f").value],["stamp_place",$("p").value],["stamp_ink",$("i").value]];
+ for(const p of pairs){const d=await rpc("admin_save_setting",{p_key:p[0],p_value:p[1]});if(!d.ok){msg(d.error||"Could not save.",1);return}}
+ msg("Saved. All invoices now use this format.");
+};
+init();
+</script></body></html>
